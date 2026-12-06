@@ -151,6 +151,34 @@ Read-only review of commit `4909be0`. I changed no code. Labels: **Verified** = 
 
 ---
 
-## QA verdict: PENDING
+## QA verdict: PASS for everything that can be tested before a real deploy (the first deploy is the final proof)
 
-The verdict format is in QA.md §3.
+- **Reviewer / date:** Quentin, 2026-12-06
+- **Branch @ commit:** `s10/HOST5-render-config` @ `035168d` (base: includes a merge of `main` at `388ce86`). Proportionate review: I read `render.yaml`, `Database.js`, the `app.js` changes, all three `deploy/render` scripts and the owner guide; I re-ran the suite on the branch and on the merged result, and spot-checked the copy script and the build step myself. I did not read `NOTES.md` line by line.
+
+| Check | Command / method | Result |
+|---|---|---|
+| Tests, branch | `cd Backend && npm test` | `swa_host5_test: recreated, 13 migrations applied`; tests 16, pass 16, fail 0 (includes the 4 new HOST5 tests). |
+| Tests, merged result | `git merge --no-commit main` (current `main`, with HOST2, HOST3, HOST4 and A6A4), `npm test`, then `git merge --abort` (HEAD unchanged, tree clean) | `15 migrations applied`; tests 32, pass 32, fail 0. The merge is conflict-free. The 10 stray old QA files and PDFs on this branch are removed by it, because `main` deleted them. |
+| Money | `node src/utils/money.js` | `money.js: all checks passed` |
+| AC1, `render.yaml` valid | Downloaded Render's own schema (`render.com/schema/render.yaml.json`, 2020-12) and validated with Ajv 8 | **valid**. Controls: `region: mars` and an unknown plan are both rejected, so the check can fail. This is a schema check, not a deploy. |
+| AC2, no secret in the repo | `git grep` over `render.yaml`, `deploy/render` and the new test for email addresses, `password/secret/token/key = <value>`, private keys and TiDB host names | No email, no secret, no host name. The four `TIDB_*` values are `sync: false`, `JWT_SECRET` is `generateValue`. |
+| Build step of the Blueprint | Ran the same steps locally: wrote `.env.production.local` with the Blueprint's values, `CI=false npm run build` | Builds (exit 0). The bundle contains `TEST SITE - DO NOT PAY`, has no source maps, and the API base compiles to `""` (the string `localhost:3000` is only a dead branch, `null!==""?"":…`), so calls are same-origin. I removed the env file and `build/` afterwards. |
+| AC5, copy script | A patched copy of `copy-staging-to-tidb.mjs` against my own scratch DBs: source = the test DB left by the merged-result run, target = a fresh database migrated through 016. Patches: the local-target guard, the name check and TLS only | Run 1: 11 tables, 90 rows, all added, exit 0. Run 2: 0 added, every row skipped, exit 0. Row-by-row comparison, source vs target, all non-generated columns: **0 differences**. The generated `live_deposit_reference` was recomputed (7 non-null on both sides). Stranger guard: after changing one target user's email, run 3 exits 1 with "TiDB already has 1 user(s) that are not in the source … Nothing was copied". Output of all three runs contains no password, no email and no proof name (table names and counts only). |
+| Start command pieces | Read `ensure-database.mjs` and `prepare-tidb.mjs`; checked `migrate.js` | Database name is validated (`[A-Za-z0-9_]+`), errors print only codes, TLS with `verifyIdentity`. `migrate.js` needs no `JWT_SECRET`, so `prepare-tidb.mjs` (which sets none) can run it. |
+| AC3, local and LIVE1 unaffected | `DB_SSL` is off by default (tested); `TRUST_PROXY` defaults to 1, the LIVE1 value | The LIVE1 site is unchanged. |
+| AC4, guide readable | Read `deploy/render/README.md` end to end as a non-technical user | Short, numbered, one action per step, card warning, never-regenerate-password warning, "data moved" gate before Part 2, a way to report surprises. See observation 3 below. |
+| Scratch cleanup | | My scratch database is dropped and the fake home is removed. |
+
+**Acceptance criteria:** AC1 PASS, AC2 PASS, AC3 PASS, AC4 PASS (with observation 3), AC5 PASS.
+
+**Defects:** none.
+
+**Regressions:** none on MySQL. Merged result is 32/32.
+
+**Not verified by me (the first real deploy will be the proof):**
+1. **Nothing was run against the real TiDB cluster or Render.** `prepare-tidb.mjs`, the real copy, TLS host-name matching on the real certificate, and Render's build and start commands are untested. HOST-1 item 7 (the harness on TiDB) is the next gate for the cluster side. On TiDB I also did not check `SET FOREIGN_KEY_CHECKS = 0`, `INSERT IGNORE ... VALUES ?` or `SHOW WARNINGS`; Arthur and Derek's TiDB runs cover some of this only.
+2. **`TRUST_PROXY` is a safe default, not a confirmed value.** Until it is set from the logged count, everyone behind one proxy address may share one login bucket (5 per 15 minutes). The first-deploy check in `NOTES.md` must be run. `LOG_XFF_COUNT` and its middleware are in `app.js`, slightly beyond the brief's "trust proxy only"; Arthur asked for it, so I accept it.
+3. **Guide wording versus reality.** The guide says the team pre-made `tidb.env` with four blank lines. Adrian says the real file already holds the cluster credentials. If so, Part 1 steps 4 to 7 should be reworded to "already done" before the owner sees it. Also, the TiDB, Render and UptimeRobot page and button names are from general knowledge, not from the live sites.
+4. **Free-tier limits** (CRA build memory on Render's free instance, 15-minute sleep, TiDB Starter request-unit quota) are untested.
+5. The copy was tested on a copy of the script with three guards patched out (local target, name check, TLS). The unpatched script's own paths (TLS option, `swa_staging` name check) were read, not run.
