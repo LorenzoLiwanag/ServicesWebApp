@@ -6,3 +6,16 @@ backend-smoke*.log
 
 # Payment proof screenshots (customer financial data)
 Backend/uploads/
+
+# Dependencies (installed with npm ci, never committed)
+node_modules/
+
+# Logs and generated QA output
+*.log
+Backend/qa_*results.json
+*pdf_text.txt
+
+# Secrets: real env files stay local, only the example is tracked
+.env
+.env.*
+!.env.example
