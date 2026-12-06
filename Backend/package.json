@@ -7,7 +7,7 @@
     "start": "node server.js",
     "migrate": "node Database/migrate.js",
     "seed": "node Database/seed.js",
-    "seed:admin": "node seed_admin.js",
+    "admin:create": "node scripts/create-admin.js",
     "test": "node test/run.js"
   },
   "keywords": [],

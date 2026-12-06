@@ -2,6 +2,11 @@ import bcrypt from "bcrypt";
 import "../src/config/loadEnv.js";
 import database from "../src/config/Database.js";
 
+if (process.env.NODE_ENV === "production") {
+  console.error("seed.js holds development passwords and must not run in production.");
+  process.exit(1);
+}
+
 const SALT_ROUNDS = 10;
 
 const hash = (pw) => bcrypt.hash(pw, SALT_ROUNDS);
