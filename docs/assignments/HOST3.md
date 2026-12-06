@@ -74,6 +74,25 @@
 
 ### Supporting review: Derek
 
+Reviewed at `2f6bf32` (2026-12-06; the code is as of `6f6cf01`, the QA-1 fix). **Verdict: migration 016 and the proof stream are secure, and the dot-folder fallback works. No defects.** There is one recommended hardening below (answering Victor's question).
+
+- **Access is unchanged: the admin and the paying client only.** The route is still `GET /api/payments/:paymentId/proof` with `requireAuth` (`app.js:53`). `req.userRole` comes from the database (A5). The check `role === 'admin' || proof.clientId === userId` is unchanged. Everyone else, including the provider, gets 404, which also covers a missing id, so the endpoint reveals nothing about which ids exist. Tested: another client and the provider get 404.
+- **No list query selects `proof_data`.** Under `Backend/src`, the only `SELECT *` or `x.*` are `users`, `password_reset_tokens` and `booking_request` (`loadBooking`'s `br.*`). None touches `booking_payment`. `proof_data` appears only in `submitDeposit`'s INSERT and in `getDepositProof` (a single row by id). The test confirms the admin queue response has no `proofData`.
+- **Nothing logged, tested.** The handlers have no logging of their own. `sendError` logs the full error object, so I forced an `INSERT` that fails during execution (a bad foreign key, `ER_NO_REFERENCED_ROW_2`), with a 1 KB proof buffer carrying a random marker and a random file name, through the app's own pool and `execute`. The inspected error and its stack contain **neither the bytes (hex or raw) nor the file name**: prepared statements keep values out of `err.sql`. Code that switched to `query()` with parameters would inline values into `err.sql`, so keep `execute` here.
+- **The disk fallback under a dot-folder (LIVE1 QA-1) works.**
+  - In isolation (Express from this branch, file under `…/.dot/payment-proofs/`): the old `sendFile(path.join(dir, name))` → **404**; the new `sendFile(name, { root: dir })` → **200**.
+  - With `root`, send's dotfile and traversal checks apply only to the relative name: `..%2Fsecret.txt` → 404 (also when unsanitized) and `.hidden` → 404. The code still applies `path.basename` on top.
+  - In place: this worktree runs from `.claude\worktrees\HOST3`, and the test "old row … served from disk, even under a dot-folder" passes with identical bytes and `image/png`.
+- **Content type.** `res.type(extname(proof_path))`, where the extension came from the magic-byte check at upload (on `main` too, so HOST5's copied rows are the same), plus `nosniff` and `private, no-store`. Fine. Optional later: allow only `.jpg`, `.png` and `.webp` at the stream.
+- **Migration 016 is safe.** It is one `ADD COLUMN … NULL` (HOST4 rule), which is non-destructive and instant on MySQL 8. MEDIUMBLOB holds up to 16 MB against the 5 MB multer limit (`memoryStorage`, `files: 1`). The default `max_allowed_packet` of 64 MB is fine.
+  - Rollback: `ALTER TABLE booking_payment DROP COLUMN proof_data` is **destructive once proofs exist only in the database**, so it needs user approval and a backup first (CLAUDE.md §4). Before any rollback, export the bytes to disk.
+- **Victor's question (bytes loaded before the access check).** Decision: **not a merge blocker, but fix it during the A6A4 rebase.** Any approved account can make the server read up to 5 MB per request (there is no rate limit on this route) and still get a 404. On MySQL that's minor. On TiDB Starter, every read costs request units from the 50M/month quota, and the cluster refuses connections when the quota runs out, so one abusive account could take the site down. The smallest fix is to move the check into the query, so a refused request reads no bytes. Keep the 404 when no row comes back:
+  `getDepositProof(paymentId, userId, isAdmin)` → `… WHERE bp.id = ? AND bp.kind = 'deposit' AND bp.proof_path IS NOT NULL AND (? OR br.client_id = ?)`, with `[paymentId, isAdmin, userId]`.
+- **Backups.** I agree with the handoff: they now hold proofs and must be treated as sensitive. This includes LIVE1's daily `swa_staging` backup.
+- **My run:**
+  - `TEST_DB_NAME=swa_host3_derek_test npm test` → `14 migrations applied`, `ℹ tests 17 / pass 17 / fail 0`, all five HOST3 tests ✔. Afterwards `uploads/payment-proofs` holds 0 files.
+  - `node src/utils/money.js` → `money.js: all checks passed`.
+
 ---
 
 ## QA verdict: PENDING
