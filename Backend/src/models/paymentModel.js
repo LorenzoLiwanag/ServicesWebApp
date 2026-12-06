@@ -21,7 +21,7 @@ const money = (value) => (value === null || value === undefined ? null : Number(
 
 // ── Client: deposit ──────────────────────────────────────────────────────────
 
-export const submitDeposit = async ({ bookingId, clientId, reference, gcashNumber, proofPath }) =>
+export const submitDeposit = async ({ bookingId, clientId, reference, gcashNumber, proofPath, proofData = null }) =>
   withTransaction(async (conn) => {
     const row = await loadBooking(conn, bookingId, { lock: true });
     if (row.client_id !== clientId) throw httpError(403, "Not authorized");
@@ -38,9 +38,9 @@ export const submitDeposit = async ({ bookingId, clientId, reference, gcashNumbe
     try {
       await conn.execute(
         `INSERT INTO booking_payment
-           (booking_request_id, kind, status, amount, gcash_reference, gcash_number, proof_path, created_by)
-         VALUES (?, 'deposit', 'submitted', ?, ?, ?, ?, ?)`,
-        [bookingId, row.deposit_amount, reference, gcashNumber, proofPath, clientId]
+           (booking_request_id, kind, status, amount, gcash_reference, gcash_number, proof_path, proof_data, created_by)
+         VALUES (?, 'deposit', 'submitted', ?, ?, ?, ?, ?, ?)`,
+        [bookingId, row.deposit_amount, reference, gcashNumber, proofPath, proofData, clientId]
       );
     } catch (err) {
       if (err.code === "ER_DUP_ENTRY" && err.sqlMessage?.includes("uq_booking_payment_live_deposit_reference")) {
@@ -50,9 +50,11 @@ export const submitDeposit = async ({ bookingId, clientId, reference, gcashNumbe
     }
   });
 
+// The only query that reads proof_data: one row, for the proof stream. List
+// queries must never select it.
 export const getDepositProof = async (paymentId) => {
   const [rows] = await db.execute(
-    `SELECT bp.proof_path AS proofPath, br.client_id AS clientId
+    `SELECT bp.proof_path AS proofPath, bp.proof_data AS proofData, br.client_id AS clientId
      FROM booking_payment bp JOIN booking_request br ON br.id = bp.booking_request_id
      WHERE bp.id = ? AND bp.kind = 'deposit' AND bp.proof_path IS NOT NULL`,
     [paymentId]
