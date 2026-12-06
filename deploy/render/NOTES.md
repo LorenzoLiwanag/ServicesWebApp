@@ -43,6 +43,28 @@ This is a schema check, not a deploy: only the first real deploy proves the buil
     request). If the PC is **no longer** limited, the value is too high: lower it.
 - No code change is needed to adjust it: it is an environment variable.
 
+## Will TiDB accept Render's outbound addresses?
+
+**Short answer: yes, as long as TiDB's default rule is still in place.** What I could and could not confirm:
+
+- **TiDB side (from TiDB's documentation, "Configure Firewall Rules for Public Endpoints"):** a new Starter
+  cluster's public endpoint starts with the rule `Allow_all_public_connections`, which allows
+  `0.0.0.0` to `255.255.255.255`. The console text "your current IP is allowed" is therefore just that
+  rule at work; it does not mean only this PC is allowed. Connections still need the user, password and TLS.
+  I cannot see the cluster's console, so I cannot confirm nobody has deleted that rule.
+- **Render side (from Render's documentation, "Outbound IP addresses"):** outbound traffic leaves through ranges
+  that depend on the region and are shared by all services in that region, and a service "might use any IP
+  address within its associated ranges". The page does **not** list the Singapore ranges (they are shown in the
+  dashboard, see below) and does not say whether free services use them, so do not rely on a single address.
+- **If the rule has been narrowed** (or you want to narrow it): in TiDB Cloud open the cluster, then
+  **Settings → Networking → Authorized Networks**. Rules are a **Start IP Address / End IP Address** pair (up to
+  200 rules). Once the Render service exists, open it in Render, **Connect → Outbound**, and add every range
+  shown there as a start/end pair. Keep `Allow_all_public_connections` if in doubt: for this test site the
+  password plus verified TLS is the protection, and an IP list that misses an address would take the site down.
+- **How to tell it is the IP list if the first deploy cannot reach the database:** the Render log shows
+  `ensure-database: could not reach or prepare the database (...)` with an error code. A refused or timed-out
+  connection points at the IP list; an access-denied code points at the `TIDB_*` values.
+
 ## First deploy checklist
 
 1. HOST2, HOST3 and HOST4 on `main` first (query and migration fixes for TiDB, proofs stored in the database).
