@@ -47,6 +47,15 @@ Business and payment decisions already live elsewhere and are not repeated here:
 - The change applies only to the running session. Orca's stored launch option stays at the default, so a relaunched chat comes back at its default effort.
 - The user can do the same thing by typing `/effort high` in the chat.
 
+### DEC-006: Workspace configuration committed to `main` (was P-002)
+- Date and source: 2026-12-06, the user, relayed by the workspace setup
+- Status: **Approved**. Committed as `77720d7` (not pushed)
+- Files: `CLAUDE.md`, `ARCHITECTURE.md`, `TASKS.md`, `DECISIONS.md`, `QA.md`, `docs/assignments/`, `.claude/agents/`, `.claude/settings.json`, `.gitignore`. New worktrees branched from `main` now include them
+
+### DEC-007: ARCH-001 (Arthur's review of PLAN v2) may start
+- Date and source: 2026-12-06, the user, relayed by the workspace setup
+- Status: **Approved**. This does not approve P-001 or the start of Phase A
+
 ## Pending approval
 
 ### P-001: A minimal backend test harness in Phase A
@@ -55,17 +64,3 @@ Business and payment decisions already live elsewhere and are not repeated here:
 - Problem: Phase A Verify requires a backend test for A1 and CI that runs backend tests against MySQL. The harness, however, is scheduled as B3 (Stream 4, after Stream 1).
 - Proposal: Quentin builds only the harness skeleton during Phase A: `node:test`, test-database bootstrap and migration, the `_test` guard, and the app on an ephemeral port. The B3 scenarios stay in Phase B. Victor writes the A1 test on the skeleton.
 - Effect on PLAN: none to the scope. The harness work moves forward in time. Arthur should confirm this in ARCH-001.
-
-### P-002: Commit the workspace configuration to `main`
-- Status: **Approved** by the user on 2026-12-06, and committed to `main`. Not pushed.
-- Worktrees branch from `main`. Until these files are committed, new worktrees will lack `CLAUDE.md`, `.claude/agents/`, `TASKS.md` and the other workspace docs.
-- The files are:
-  - `CLAUDE.md`
-  - `ARCHITECTURE.md`
-  - `TASKS.md`
-  - `DECISIONS.md`
-  - `QA.md`
-  - `docs/assignments/`
-  - `.claude/agents/`
-  - `.claude/settings.json`
-  - `.gitignore`
