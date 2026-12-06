@@ -69,4 +69,18 @@
 
 **Defects:** none.
 
-**Not covered (that is the full verdict after the deploy):** Render's own build and start commands and its Node version; the start command, `TRUST_PROXY`, the Render URL smoke test and UptimeRobot (HOST7 steps 3 and 4); the data copy to TiDB. My local run used Node 24, and the Blueprint pins `NODE_VERSION=22` (Arthur: either is fine).
+**Not covered (that is the full verdict after the deploy):** Render's own build and start commands and its Node version; the start command, `TRUST_PROXY`, the Render URL smoke test and UptimeRobot (HOST7 steps 3 and 4); the data copy to TiDB. My local run used Node 24, and the Blueprint pinned `NODE_VERSION=22` (Arthur: either is fine). **That mismatch was the real build failure**: see the second interim check below.
+
+### Interim check 2: `NODE_VERSION` 22 to 24 (`4e479ba`)
+
+**Verdict: PASS (interim).** Reviewer: Quentin, 2026-12-06.
+
+| Check | Result |
+|---|---|
+| 1. The diff is only that line | `git show --stat 4e479ba`: `render.yaml | 2 +-`, nothing else. The line is `value: "24"` plus a comment saying why. |
+| 2. The YAML is still valid | Parsed: `NODE_VERSION = "24"` (a string, as Render expects), `buildCommand` still 0 newlines and six `&&` parts. Valid against Render's schema (the bad-region control is still rejected). |
+| 3. A fresh clone builds on Node 24 / npm 11 | `git clone` of the branch into an empty folder (HEAD `4e479ba`), `node v24.11.0`, `npm 11.6.4`, then the parsed `buildCommand` run in `bash`: **exit 0** in 49 s, no `npm error` and no `Missing: yaml` message. Backend `npm ci --omit=dev` added 106 packages, frontend `npm ci --include=dev` added 1,321, and the build ended "Compiled with warnings. The build folder is ready to be deployed." |
+
+**Defects:** none.
+
+**Not covered:** I did not run the failing case. I have no Node 22 here, so I did not reproduce Adrian's `Missing: yaml@2.9.1` error from npm 10. The fix rests on his diagnosis, and on my clean run under npm 11. Also not checked: that Render's `NODE_VERSION` accepts `"24"` (it should resolve to the newest 24.x, and the first deploy shows it), Render's own start command, `TRUST_PROXY`, the live smoke test and the data copy. Those stay in the full HOST7 verdict after deploy.
