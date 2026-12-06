@@ -30,12 +30,18 @@ This is a schema check, not a deploy: only the first real deploy proves the buil
 - **Verified (test `host5-config.test.js`):** with `trust proxy` set to N, Express takes the Nth address from
   the right of `X-Forwarded-For`, so entries a client forges at the left are ignored. `true` is never used (it
   trusts the leftmost, forgeable entry, and express-rate-limit logs a validation error for it).
-- **Not verified:** how many proxies Render puts in front of the app. Render's web-services page says only that
+- **Measured on the first deploy (2026-12-06): `TRUST_PROXY=3`.** The log showed 3 addresses in
+  `X-Forwarded-For` on a real visitor `GET /` (and 0 on Render's own internal `HEAD /` health probe, which carries
+  no header, so it says nothing about visitors). The rule above gives `TRUST_PROXY` = 3: the client, then two
+  proxies. The response headers (`Server: cloudflare`, `x-render-origin-server: Render`) agree: Cloudflare in
+  front, then Render's own proxy. `render.yaml` now has `"3"` and no `LOG_XFF_COUNT`. Everything below is how that
+  was worked out.
+- **Was not verified before the first deploy:** how many proxies Render puts in front of the app. Render's web-services page says only that
   its load balancer terminates TLS. I could not find a Render document that states the header layout (a
   community thread on the topic did not load), so **the default of 1 is a safe starting value, not a
   confirmed one.** Render sits behind Cloudflare, so the real client may be one entry further left, in which
   case 1 yields the Cloudflare edge address and users who share an edge share a rate-limit bucket.
-- **Sure method on the first deploy: count the addresses (set `LOG_XFF_COUNT=true`, already in `render.yaml`).**
+- **Sure method on the first deploy: count the addresses (set `LOG_XFF_COUNT=true`; it was in `render.yaml` for the first deploy and is now removed).**
   For a normal request the right `TRUST_PROXY` equals the number of addresses in `X-Forwarded-For`, by the rule
   the test above proves. The app logs, once per distinct count, a line like
   `X-Forwarded-For has 2 address(es) on GET /` (counts only, never addresses; at most 5 lines). Open the site in a

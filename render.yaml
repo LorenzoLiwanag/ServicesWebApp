@@ -30,10 +30,8 @@ services:
         value: "true"
       - key: DB_NAME # created on first start by deploy/render/ensure-database.mjs
         value: swa_live
-      - key: TRUST_PROXY # proxy hops in front of the app; see deploy/render/NOTES.md
-        value: "1"
-      - key: LOG_XFF_COUNT # first deploy only: logs the X-Forwarded-For count to set TRUST_PROXY, then delete this
-        value: "true"
+      - key: TRUST_PROXY # proxy hops in front of the app: measured 3 on the first deploy; see deploy/render/NOTES.md
+        value: "3"
       - key: JWT_SECRET
         generateValue: true
       # The four values below come from TiDB Cloud. You paste them in Render's dashboard when asked

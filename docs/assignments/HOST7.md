@@ -40,7 +40,15 @@
   - `copy-staging-to-tidb.mjs --proofs <main uploads/payment-proofs>`: all rows added, none skipped, none failed. Rows now in TiDB (source = target): users 19, service_category 8, provider_profile 6, provider_service 6, booking_request 5, booking_payment 4, notification 47; contact_inquiry, conversation, message, password_reset_tokens 0.
   - Proofs: 4 copied into `proof_data`, 0 already there, 0 not found.
   - No secret, email or proof path printed. `swa_staging` was only read.
-- Summary (interim, steps 1 and 2 done; step 4 not started):
+- **Step 4 (live site `https://worksforyou.onrender.com`, deploy d85cab6), read-only, nothing created:**
+  - Pages: `/` 200 (447 ms), `/admin` 200 (SPA fallback), `/api/health` 200, unknown `/api/*` path 404.
+  - Admin login with the `staging-admin.txt` account: 200, role admin.
+  - Same data as `swa_staging` (counts only): 8 categories, 6 services in browse, 4 deposits in the admin list, matching staging (8, 6, 4). Users (19), bookings (5) and notifications (47) were checked at the copy step; there is no admin endpoint that lists them, so I did not re-count them through the site.
+  - Old proofs: payments 1 to 4 all open for admin (HTTP 200, `image/png`), now served from the database.
+  - Did NOT register accounts or book on the live site: it holds the user's real test data, and sign-ups are the user's.
+  - **`TRUST_PROXY` = 3**, from evidence: the log showed 0 addresses on Render's internal `HEAD /` (no header, so not a visitor) and 3 on a real `GET /`. The right value equals the number of `X-Forwarded-For` addresses on a visitor request (client, Cloudflare, Render's proxy; headers agree: `Server: cloudflare`, `x-render-origin-server: Render`). Set in `render.yaml` and `NOTES.md`; `LOG_XFF_COUNT` removed from `render.yaml`. The user must set the same two things in the dashboard (the Blueprint may not overwrite existing values): `TRUST_PROXY=3`, delete `LOG_XFF_COUNT`.
+  - Not yet done: the optional behaviour check after the change (6 wrong logins from one PC give 429, a forged `X-Forwarded-For` does not let it escape), which I will run once the user has set 3.
+- Summary (earlier, steps 1 and 2):
   - **Step 1, guide:** `deploy/render/README.md` Part 1 now says the TiDB database and `tidb.env` are already done and to skip it (never regenerate the TiDB password; keep `tidb.env`); the intro now says two sign-ups. Commit `d7a1019` on `s10/HOST7-go-live`. No control characters in `deploy/`, `render.yaml` or `docs/assignments/`.
   - **Step 2, local site on current main:**
     - Backup of `swa_staging` first (`backup-staging.ps1`, 37 KB, last of the 14 kept).
@@ -51,7 +59,7 @@
     - Did not run the new-proof-upload path (proofs into the database) myself: the smoke script reuses a fixed GCash reference that is now a duplicate. Quentin's checks cover it.
   - One thing that went wrong and why: my first `npm ci` in the main `Backend` failed with EPERM because the running site had `bcrypt.node` locked, and it left `node_modules` incomplete until I stopped the site and ran it again. Rule for next time: stop the site before `npm ci` in the checkout it runs from. No data was affected.
 - Tests performed: see Summary.
-- Outstanding issues: Steps 3 (`prepare-tidb.mjs`, then `copy-staging-to-tidb.mjs --proofs <main uploads/payment-proofs>`) and 4 (Render smoke test, `TRUST_PROXY`, UptimeRobot) are waiting for Adrian's go and the user's Render deploy. Note for step 3: the copy only fills `proof_data` for proofs found in that folder; proofs 3 and 4 were created by QA on the old disk path and are in the same folder in main.
+- Outstanding issues: the user sets `TRUST_PROXY=3` and removes `LOG_XFF_COUNT` in Render, then adds the UptimeRobot monitor; after that I run the behaviour check above. Local tunnel site still running; stop it only when Adrian says.
 
 ---
 
