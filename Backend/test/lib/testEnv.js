@@ -25,9 +25,26 @@ export const assertTestDbName = (name) => {
 export const dbNameFor = (worktreeDir) =>
   `swa_${path.basename(worktreeDir).toLowerCase().replace(/[^a-z0-9]+/g, "_")}_test`;
 
-export const credentialsPath = () => path.join(os.homedir(), ".swa", "test-db.env");
+// `npm test -- --login-file=<path>` points the harness at another login file (for example one for a
+// TLS-only cloud cluster). It is a command-line argument, not an environment variable, on purpose: an
+// environment variable would be inherited by the harness that guard.test.js starts, and that nested run
+// would then use the cluster too. Without the argument the default is unchanged.
+export const loginFileFromArgs = (argv = process.argv) => {
+  const i = argv.findIndex((a) => a === "--login-file" || a.startsWith("--login-file="));
+  if (i === -1) return undefined;
+  const value = argv[i].includes("=") ? argv[i].slice(argv[i].indexOf("=") + 1) : argv[i + 1];
+  if (!value) throw new Error("--login-file needs a path.");
+  return value;
+};
 
-// Reads the four TEST_DB_* keys. Never prints values, and never touches Backend/.env.
+export const credentialsPath = (file) => file || path.join(os.homedir(), ".swa", "test-db.env");
+
+// TLS options for a connection that needs them (TEST_DB_SSL=true): chain AND host name verified.
+export const sslOptionFor = (creds) =>
+  creds.ssl ? { minVersion: "TLSv1.2", rejectUnauthorized: true, verifyIdentity: true } : undefined;
+
+// Reads the TEST_DB_* keys (TEST_DB_PORT and TEST_DB_SSL are optional). Never prints values, and never
+// touches Backend/.env.
 export const readCredentials = (file = credentialsPath()) => {
   if (!fs.existsSync(file)) {
     throw new Error(
@@ -54,6 +71,7 @@ export const readCredentials = (file = credentialsPath()) => {
     port: Number(values.TEST_DB_PORT || 3306),
     user: values.TEST_DB_USER,
     password: values.TEST_DB_PASSWORD,
+    ssl: values.TEST_DB_SSL === "true",
   };
 };
 
@@ -67,6 +85,8 @@ export const buildTestEnv = (creds, dbName) => ({
   DB_USER: creds.user,
   DB_PASSWORD: creds.password,
   DB_NAME: assertTestDbName(dbName),
+  // Always set, so a DB_SSL left in the caller's environment cannot change the connection.
+  DB_SSL: creds.ssl ? "true" : "false",
   JWT_SECRET: "test-only-jwt-secret",
   PLATFORM_FEE_RATE: "0.10",
   CANCEL_FEE_RATE: "0.05",

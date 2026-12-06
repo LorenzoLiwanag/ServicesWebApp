@@ -6,7 +6,9 @@
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import mysql from "mysql2/promise";
-import { assertTestDbName, backendDir, buildTestEnv, dbNameFor, readCredentials } from "./lib/testEnv.js";
+import {
+  assertTestDbName, backendDir, buildTestEnv, credentialsPath, dbNameFor, loginFileFromArgs, readCredentials, sslOptionFor,
+} from "./lib/testEnv.js";
 
 const fail = (message) => {
   console.error(message);
@@ -16,7 +18,7 @@ const fail = (message) => {
 let dbName, creds;
 try {
   dbName = assertTestDbName(process.env.TEST_DB_NAME || dbNameFor(path.resolve(backendDir, "..")));
-  creds = readCredentials();
+  creds = readCredentials(credentialsPath(loginFileFromArgs()));
 } catch (err) {
   fail(err.message);
 }
@@ -26,7 +28,9 @@ const testEnv = { ...process.env, ...buildTestEnv(creds, dbName) };
 // The login has no database selected, so a mistake cannot land in another one.
 let admin;
 try {
-  admin = await mysql.createConnection({ host: creds.host, port: creds.port, user: creds.user, password: creds.password });
+  admin = await mysql.createConnection({
+    host: creds.host, port: creds.port, user: creds.user, password: creds.password, ssl: sslOptionFor(creds),
+  });
   await admin.query(`DROP DATABASE IF EXISTS \`${dbName}\``);
   await admin.query(`CREATE DATABASE \`${dbName}\` CHARACTER SET utf8mb4`);
 } catch (err) {
