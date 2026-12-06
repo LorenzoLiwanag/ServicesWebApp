@@ -1,6 +1,7 @@
 # Put Works For You online for free, always on
 
-You do three short sign-ups. About 30 minutes in total, with one wait in the middle. Everything is free.
+You do two short sign-ups (Render and UptimeRobot); the database is already set up. About 20 minutes in total,
+with one wait in the middle. Everything is free.
 **If any page asks for a credit card, stop and tell Adrian.** Never paste a password into a chat; it only goes
 where this guide says.
 
@@ -20,29 +21,17 @@ new site before your existing test data is in place.
 
 ---
 
-## Part 1: The database (TiDB Cloud)
+## Part 1: The database (TiDB Cloud): already done, skip
 
-1. Open **tidbcloud.com** and click **Sign in with GitHub**. Approve the request.
-2. Click **Create Cluster**. Choose the **Starter** plan (it says Free). Pick the region **Singapore**.
-   Name it `worksforyou`. Click **Create**. Wait about a minute.
-3. Click **Connect** (top right of the cluster page).
-4. Choose **Public** access. Click **Generate Password** **once**. A box appears with **Host**, **Port**, **User**
-   and **Password**. Leave this page open: you need those four values next.
-   **Never click Generate Password again later**: it replaces the password and the site would stop working.
-5. On your PC press the **Windows key + R**, type `%USERPROFILE%\.swa` and press Enter. A folder opens.
-6. Open the file **`tidb.env`** in Notepad. (Your team made it for you. If it is missing, tell Adrian.) It has
-   four lines. After each `=`, paste the matching value from step 4. Copy with the copy buttons rather than
-   retyping.
+Your team has already created the TiDB Cloud database for you and saved its connection details in the file
+`tidb.env` in your `%USERPROFILE%\.swa` folder. **You do not need to do anything in TiDB.** Go straight to the
+next section.
 
-   ```
-   TIDB_HOST=...
-   TIDB_PORT=...
-   TIDB_USER=...
-   TIDB_PASSWORD=...
-   ```
+Two things to remember:
 
-   There is no database name to enter: the team creates one called `swa_live`.
-7. Save and close. Tell Adrian: **"Database ready."**
+- **Never open TiDB Cloud and click Generate Password again.** It replaces the password, and the site would stop
+  working.
+- Keep `tidb.env` where it is. You will copy four values out of it in Part 2.
 
 ## Wait: the team moves your data (about 5 minutes)
 
