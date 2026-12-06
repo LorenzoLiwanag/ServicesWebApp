@@ -78,6 +78,19 @@
 
 ### Supporting review: Derek
 
+Reviewed at `74f7113` (2026-12-06). **Verdict: the rewrites are correct. They return identical results on MySQL wherever the old queries were correct, and pick the latest row by `created_at, id`. No defects.**
+
+- **The same row for every column.** Each column is its own subquery, so the question is whether, for example, `depositStatus` and `depositNote` can come from different rows. They cannot. `ORDER BY created_at DESC, id DESC` is a total order (the id is unique), so every subquery picks the same row. A single statement reads one consistent snapshot on both InnoDB and TiDB. The same holds for `lastMessage`, `lastMessageAt` and `lastSenderId`.
+- **Equivalence on MySQL, tested.** A scratch script loads `main`'s and the branch's `bookingModel.js` and `messageModel.js` side by side against `swa_host2_derek_test`. It seeded 60 bookings with 0–4 deposits each in mixed statuses, plus payouts and refunds: 151 payment rows, including 17 groups of rows created in the same second. It also seeded 15 conversations with 29 messages. `created_at` never decreases as the id grows, which is how a single MySQL server writes them; no code sets `created_at` explicitly.
+  - Result: **124 of 124 comparisons identical**. They cover `getClientBookings`, `getProviderBookings`, `getBookingById` for every booking, `loadBooking` for every booking, and `getConversationsForUser` for both parties. On same-second ties, `id DESC` picks the same row as the old `MAX(id)`.
+  - Across the whole database (20 users, including the HOST2 tests' own rows), exactly 2 lists differ: client 12 and provider 1, both for booking 2. That is the T5 test's deliberate row, where the newer deposit has the lower id. `MAX(id)` gives row 4 and the latest by time gives row 3. The new query is right there and the old one is wrong, which is the point of T5.
+- **The only change on MySQL** is that the conversation list's last message now breaks same-second ties by `id DESC`. The old `ORDER BY created_at DESC LIMIT 1` had no tiebreak, so its pick between same-second messages was arbitrary. This is an improvement, not a behaviour change.
+- **Payout and refund: I agree with the subquery form.** `sendPayout` and `sendRefund` lock the booking `FOR UPDATE` with `payout_sent_at IS NULL` or `refund_sent_at IS NULL`, return 404 when no row comes back, then set the column and insert, so at most one row each. The schema doesn't enforce that, and the subquery cannot duplicate booking rows the way a direct join could.
+- **Injection:** none. `latestPayment(kind, column)` and `lastMessage(column)` interpolate only constants written in the code.
+- **Performance (info):** five correlated subqueries per booking row, each served by `idx_booking_payment_booking` with a tiny sort. That is fine at pilot size. If booking lists grow large, an index on `(booking_request_id, kind, created_at, id)` would remove the sort, but that needs a migration and is not needed now.
+- **TiDB, an early check (not a substitute for Quentin's HOST-1 item 7 on the real cluster).** On a throwaway `pingcap/tidb:v8.5.0` container, migrated with HOST4's split 001–013 (`main`'s 004 fails on TiDB), I ran this branch's `harness`, `a1`, `a5` and `host2` tests. Result: `ℹ tests 11 / pass 11 / fail 0`. That includes the T5 test and the conversation list, whose `ORDER BY COALESCE(lastMessageAt, …)` relies on a select alias inside an expression, which TiDB accepts. The container is removed.
+- **My run:** `TEST_DB_NAME=swa_host2_derek_test npm test` → `13 migrations applied`, `ℹ tests 15 / pass 15 / fail 0`.
+
 ---
 
 ## QA verdict: PENDING
