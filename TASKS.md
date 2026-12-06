@@ -2,7 +2,7 @@
 
 Adrian is the only editor. The phase scope comes from `PLAN.md` §5 and the streams from §8. This file only tracks status, so it does not repeat them.
 
-Last updated: 2026-12-06 (Adrian). A8 merged. Active: A10 (blocked), A1A5, A3.
+Last updated: 2026-12-06 (Adrian). Priority: LIVE1, the free public test site (DEC-011). Active: LIVE1, A10 (being unblocked), A1A5, A3.
 
 ## 1. Phase gates
 
@@ -72,6 +72,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | `Backend/test/a1*.test.js`, `Backend/test/a5*.test.js` | A1A5 | 2026-12-06 |
 | `Backend/seed_admin.js`, new `Backend/scripts/create-admin.js`, `Backend/Database/seed.js` (production guard only), `.gitignore`, `Backend/qa_*.mjs`, QA PDFs, `generate_qa_pdf.py`, `Backend/test/a3*.test.js` | A3 | 2026-12-06 |
 | `Backend/package.json` (`scripts`) | A10 and A3 (shared; both add a script, and the rebase keeps both) | 2026-12-06 |
+| `Backend/app.js`, `Backend/server.js`, the 13 frontend files with a hardcoded API URL (see LIVE1 brief), new `services-web-app/src/config/api.js`, `deploy/local-tunnel/**` | LIVE1 | 2026-12-06 |
 
 ## 6. Assignments
 
@@ -82,6 +83,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | A1A5 | Phase A / A1 + A5 / Stream 1 | Victor | Derek (reviews A5) | `s1/A1A5-provider-and-role` / `.claude/worktrees/A1A5` | **In progress**. Tests wait for A10 |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
 | A3 | Phase A / A3 / Stream 2 | Miles | Derek (security review) | `s2/A3-admin-script` / `.claude/worktrees/A3` | **In progress**. Test waits for A10 |
+| LIVE1 | DEC-011 / C1 subset / Stream 10 | Miles | Arthur (risk review), Quentin (QA) | `s10/LIVE1-free-test-site` / `.claude/worktrees/LIVE1` | **In progress**. **Top priority.** Miles commits A3's script first, then LIVE1 |
 
 Assignment statuses move through: `brief` → `in progress` → `handoff` → `in QA` → `QA fail` or `QA pass` → `merged`. An assignment can also be `blocked`.
 
@@ -106,3 +108,4 @@ In Phase B, Stream 7 (Reviews) and Stream 4 can start in parallel once Stream 1 
 | `.claude/worktrees/A10` | `s4/A10-test-harness` | Quentin | |
 | `.claude/worktrees/A1A5` | `s1/A1A5-provider-and-role` | Victor | |
 | `.claude/worktrees/A3` | `s2/A3-admin-script` | Miles | |
+| `.claude/worktrees/LIVE1` | `s10/LIVE1-free-test-site` | Miles | |

@@ -86,6 +86,15 @@ Business and payment decisions already live elsewhere and are not repeated here:
 - Needs from the user: the host (PLAN §2 question 7, default: one VPS with MySQL and a reverse proxy) and a domain or subdomain for staging.
 - Arthur reviews the staging setup before the first deploy.
 
+### DEC-011: A free public test site now, ahead of Phases B and C
+- Date and source: 2026-12-06, the user, directly
+- Status: **Approved**
+- The user's acceptance criteria: anyone can open Works For You and use the core flows, and the admin can log in to the admin portal and see things. It must be free, at no cost. It doesn't have to be perfect, only live with the core flows ready to test.
+- Hosting: this PC, published through a Cloudflare quick tunnel (free, no account, no card). Known limits: the PC must stay on, and the URL changes when the tunnel restarts. A stable free host comes later, once the user signs up for one. This replaces DEC-010's VPS for now.
+- Guardrails: no real money (the payee details say TEST), no real emails, a separate `swa_staging` database, and a separate JWT secret. The production launch gates (B Verify, C8, C9) are unchanged.
+- The user also told the team to solve blockers on its own as far as it can. Under this, Quentin may create the restricted `swa_test` MySQL account himself, using the app's own DB credentials without printing them.
+- Assignment: LIVE1 (Miles). Arthur reviews the risks in parallel.
+
 ## Pending approval
 
 (none)
