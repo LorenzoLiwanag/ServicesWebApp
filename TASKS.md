@@ -77,7 +77,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | ID | Phase / item / stream | Owner | Support | Branch / worktree | Status |
 |---|---|---|---|---|---|
 | ARCH-001 | Review of PLAN v2 | Arthur | none | none (read-only) | **Done** (advisory). Proposals approved (DEC-008) |
-| A10 | Phase A / A10 test harness / Stream 4 | Quentin | Victor (first user) | `s4/A10-test-harness` / `.claude/worktrees/A10` | **In progress**. Needs the user's test-database login (see brief) |
+| A10 | Phase A / A10 test harness / Stream 4 | Quentin | Victor (first user) | `s4/A10-test-harness` / `.claude/worktrees/A10` | **Blocked** on the user's test-database login. Harness built (`97656be`); DB-free checks pass |
 | A1A5 | Phase A / A1 + A5 / Stream 1 | Victor | Derek (reviews A5) | `s1/A1A5-provider-and-role` / `.claude/worktrees/A1A5` | **In progress**. Tests wait for A10 |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` / `.claude/worktrees/A8` | **In QA** (handoff `4b6fbcd`). Leftover `Backend/qa_*.mjs` (with literal passwords, ARCH-001 F14), QA PDFs and `generate_qa_pdf.py` go to A3 |
 
