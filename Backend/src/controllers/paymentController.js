@@ -1,5 +1,4 @@
 import crypto from "crypto";
-import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
 import multer from "multer";
@@ -24,8 +23,11 @@ import { formatPeso } from "../utils/money.js";
 import { sendError } from "../utils/http.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// Outside any static directory: proofs are only reachable through streamDepositProof.
-const PROOF_DIR = path.resolve(__dirname, "../../uploads/payment-proofs");
+// Read-only now: proofs uploaded before migration 016 (see the fallback in
+// streamDepositProof). Outside any static directory. PAYMENT_PROOF_DIR
+// overrides it; it is read per request so a test can point it elsewhere.
+const proofDir = () =>
+  process.env.PAYMENT_PROOF_DIR || path.resolve(__dirname, "../../uploads/payment-proofs");
 
 const getUserId = (req) => Number(req.userId);
 
@@ -54,7 +56,6 @@ const imageExtension = (buf) => {
 };
 
 export const submitDeposit = async (req, res) => {
-  let unsavedFile = null;
   try {
     const bookingId = Number(req.params.bookingId);
     const extension = req.file ? imageExtension(req.file.buffer) : null;
@@ -64,12 +65,12 @@ export const submitDeposit = async (req, res) => {
     const reference = normalizeReference(req.body.gcashReference);
     const gcashNumber = normalizeGcashNumber(req.body.gcashNumber);
 
-    const fileName = `${crypto.randomUUID()}.${extension}`;
-    await fs.mkdir(PROOF_DIR, { recursive: true });
-    unsavedFile = path.join(PROOF_DIR, fileName);
-    await fs.writeFile(unsavedFile, req.file.buffer);
-    await submitDepositModel({ bookingId, clientId: getUserId(req), reference, gcashNumber, proofPath: fileName });
-    unsavedFile = null;
+    // The bytes go into booking_payment.proof_data; nothing is written to disk.
+    // proof_path keeps a file name only for its extension (the content type).
+    await submitDepositModel({
+      bookingId, clientId: getUserId(req), reference, gcashNumber,
+      proofPath: `${crypto.randomUUID()}.${extension}`, proofData: req.file.buffer,
+    });
 
     const booking = await getBookingById(bookingId);
     await notifyAdmins(booking, "deposit_submitted", "Deposit to verify",
@@ -77,20 +78,28 @@ export const submitDeposit = async (req, res) => {
     res.status(201).json({ message: "Payment submitted for verification", booking });
   } catch (err) {
     sendError(res, err, "Failed to submit payment");
-  } finally {
-    if (unsavedFile) await fs.unlink(unsavedFile).catch(() => {});
   }
 };
 
 // Admins, and the client who uploaded it. Nobody else, including the provider.
 export const streamDepositProof = async (req, res) => {
   try {
-    const proof = await getDepositProof(Number(req.params.paymentId));
-    if (!proof || (req.userRole !== "admin" && proof.clientId !== getUserId(req))) {
+    const proof = await getDepositProof(Number(req.params.paymentId), {
+      userId: getUserId(req), isAdmin: req.userRole === "admin",
+    });
+    if (!proof) {
       return res.status(404).json({ message: "Proof not found" });
     }
     res.set({ "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store" });
-    res.sendFile(path.join(PROOF_DIR, path.basename(proof.proofPath)), (err) => {
+    if (proof.proofData) {
+      // The extension came from the magic-byte check at upload: jpg, png or webp.
+      return res.type(path.extname(proof.proofPath)).send(proof.proofData);
+    }
+    // ponytail: disk fallback for proofs uploaded before migration 016. Remove it,
+    // with proofDir, once HOST5's copy script has filled proof_data everywhere.
+    // `root` keeps send's dotfile check to the file name: a joined absolute path
+    // under a dot-folder (e.g. .claude/worktrees) was silently refused (QA-1).
+    res.sendFile(path.basename(proof.proofPath), { root: proofDir() }, (err) => {
       if (err && !res.headersSent) res.status(404).json({ message: "Proof file is missing" });
     });
   } catch (err) {
