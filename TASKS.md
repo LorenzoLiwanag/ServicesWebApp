@@ -2,7 +2,7 @@
 
 Adrian is the only editor. The phase scope comes from `PLAN.md` §5 and the streams from §8. This file only tracks status, so it does not repeat them.
 
-Last updated: 2026-12-06 (Adrian). Priority: LIVE1, the free public test site (DEC-011). Active: LIVE1, A10 (being unblocked), A1A5, A3.
+Last updated: 2026-12-06 (Adrian). A8 and A10 merged. Priority: LIVE1 (DEC-011). Active: LIVE1, A1A5 (tests), A3 (test).
 
 ## 1. Phase gates
 
@@ -65,13 +65,11 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 
 | File or path | Locked by | Since |
 |---|---|---|
-| `Backend/test/` (harness files) | A10 | 2026-12-06 |
-| `Backend/src/routes/authRoutes.js`, `bookingRoutes.js`, `contactRoutes.js` (rate-limiter `skip` only) | A10 | 2026-12-06 |
 | `Backend/src/controllers/bookingController.js` (`createBooking`), `Backend/src/models/bookingModel.js` (`createBooking`) | A1A5 | 2026-12-06 |
 | `Backend/src/middleware/auth.js`, `Backend/src/models/userModel.js` (`findAuthStateById` only) | A1A5 | 2026-12-06 |
 | `Backend/test/a1*.test.js`, `Backend/test/a5*.test.js` | A1A5 | 2026-12-06 |
 | `Backend/seed_admin.js`, new `Backend/scripts/create-admin.js`, `Backend/Database/seed.js` (production guard only), `.gitignore`, `Backend/qa_*.mjs`, QA PDFs, `generate_qa_pdf.py`, `Backend/test/a3*.test.js` | A3 | 2026-12-06 |
-| `Backend/package.json` (`scripts`) | A10 and A3 (shared; both add a script, and the rebase keeps both) | 2026-12-06 |
+| `Backend/package.json` (`scripts`) | A3 (keep A10's `test` script when rebasing) | 2026-12-06 |
 | `Backend/app.js`, `Backend/server.js`, the 13 frontend files with a hardcoded API URL (see LIVE1 brief), new `services-web-app/src/config/api.js`, `deploy/local-tunnel/**` | LIVE1 | 2026-12-06 |
 
 ## 6. Assignments
@@ -79,7 +77,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | ID | Phase / item / stream | Owner | Support | Branch / worktree | Status |
 |---|---|---|---|---|---|
 | ARCH-001 | Review of PLAN v2 | Arthur | none | none (read-only) | **Done** (advisory). Proposals approved (DEC-008) |
-| A10 | Phase A / A10 test harness / Stream 4 | Quentin | Victor (first user) | `s4/A10-test-harness` / `.claude/worktrees/A10` | **In QA** (handoff `b4c4194`; Derek reviews). swa_test account created by Quentin (DEC-011) |
+| A10 | Phase A / A10 test harness / Stream 4 | Quentin | Derek (QA) | `s4/A10-test-harness` (worktree removed) | **Merged** `4cbf48e` (QA PASS `facbefd`, Derek). `npm test` on main: 7/7 |
 | A1A5 | Phase A / A1 + A5 / Stream 1 | Victor | Derek (reviews A5) | `s1/A1A5-provider-and-role` / `.claude/worktrees/A1A5` | **In progress**. Tests wait for A10 |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
 | A3 | Phase A / A3 / Stream 2 | Miles | Derek (security review) | `s2/A3-admin-script` / `.claude/worktrees/A3` | **In progress**. Test waits for A10 |
@@ -105,7 +103,6 @@ In Phase B, Stream 7 (Reviews) and Stream 4 can start in parallel once Stream 1 
 | Worktree | Branch | Owner | Note |
 |---|---|---|---|
 | `.claude/worktrees/kind-almeida-e91d14` | `claude/kind-almeida-e91d14` | (older) | Has uncommitted work. **Do not touch** |
-| `.claude/worktrees/A10` | `s4/A10-test-harness` | Quentin | |
 | `.claude/worktrees/A1A5` | `s1/A1A5-provider-and-role` | Victor | |
 | `.claude/worktrees/A3` | `s2/A3-admin-script` | Miles | |
 | `.claude/worktrees/LIVE1` | `s10/LIVE1-free-test-site` | Miles | |
