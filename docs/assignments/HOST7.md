@@ -35,9 +35,18 @@
 
 ## Handoff (written by the owner)
 
-- Summary:
-- Tests performed:
-- Outstanding issues:
+- Summary (interim, steps 1 and 2 done; steps 3 and 4 not started):
+  - **Step 1, guide:** `deploy/render/README.md` Part 1 now says the TiDB database and `tidb.env` are already done and to skip it (never regenerate the TiDB password; keep `tidb.env`); the intro now says two sign-ups. Commit `d7a1019` on `s10/HOST7-go-live`. No control characters in `deploy/`, `render.yaml` or `docs/assignments/`.
+  - **Step 2, local site on current main:**
+    - Backup of `swa_staging` first (`backup-staging.ps1`, 37 KB, last of the 14 kept).
+    - Derek's duplicate check (with `IS NOT NULL`), read-only as the `swa_staging` user: **0 duplicate live references** among 4 payments; last applied migration was 013.
+    - `node Database/migrate.js` as the `swa_staging` user from the main checkout: **014 and 016 applied** (no 015 exists on main), everything else skipped.
+    - Restarted the local tunnel site from the main checkout. New URL: `https://economies-various-jail-revised.trycloudflare.com` (admin at `/admin`; the current URL is always in `%USERPROFILE%\.swa\live-url.txt`).
+    - Checked through the public URL: `/`, `/admin`, `/api/health` all 200; admin login 200; admin opens all 4 existing proofs (HTTP 200, `image/png`) through the disk fallback. `swa_staging` now holds 19 users (QA's test accounts included; nothing was removed).
+    - Did not run the new-proof-upload path (proofs into the database) myself: the smoke script reuses a fixed GCash reference that is now a duplicate. Quentin's checks cover it.
+  - One thing that went wrong and why: my first `npm ci` in the main `Backend` failed with EPERM because the running site had `bcrypt.node` locked, and it left `node_modules` incomplete until I stopped the site and ran it again. Rule for next time: stop the site before `npm ci` in the checkout it runs from. No data was affected.
+- Tests performed: see Summary.
+- Outstanding issues: Steps 3 (`prepare-tidb.mjs`, then `copy-staging-to-tidb.mjs --proofs <main uploads/payment-proofs>`) and 4 (Render smoke test, `TRUST_PROXY`, UptimeRobot) are waiting for Adrian's go and the user's Render deploy. Note for step 3: the copy only fills `proof_data` for proofs found in that folder; proofs 3 and 4 were created by QA on the old disk path and are in the same folder in main.
 
 ---
 
