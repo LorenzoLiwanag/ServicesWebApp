@@ -72,7 +72,6 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | `bookingModel.js` (`BOOKING_SELECT`, `loadBooking`), `messageModel.js` (`getConversationsForUser`), `Backend/test/host2*` | HOST2 | 2026-12-06 |
 | `migrations/004_*`, `005_*`, `006_*`, `ARCHITECTURE.md` (one line) | HOST4 | 2026-12-06 |
 | `Database.js` (SSL option), `render.yaml`, `deploy/render/**`, `app.js` (`trust proxy` only, on top of LIVE1) | HOST5 | 2026-12-06 |
-| `Backend/app.js`, `Backend/server.js`, the 13 frontend files with a hardcoded API URL (see LIVE1 brief), new `services-web-app/src/config/api.js`, `deploy/local-tunnel/**` | LIVE1 | 2026-12-06 |
 
 ## 6. Assignments
 
@@ -89,7 +88,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | HOST5 | Render config, data copy, user guide | Miles | Arthur, Quentin | `s10/HOST5-render-config` (from LIVE1) / `.claude/worktrees/HOST5` | **Ready for QA** (`8bafe00`; Arthur's must-fixes done) |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
 | A3 | Phase A / A3 / Stream 2 | Miles | Derek (security review) | `s2/A3-admin-script` / `.claude/worktrees/A3` | **In QA** (Derek security review, then Quentin) |
-| LIVE1 | DEC-011 / C1 subset / Stream 10 | Miles | Arthur (risk review), Quentin (QA) | `s10/LIVE1-free-test-site` / `.claude/worktrees/LIVE1` | **LIVE** at the tunnel URL (handoff `1621b43`); **In QA** (Quentin). Runs from the LIVE1 worktree without A1A5; redeploy from main after merge |
+| LIVE1 | DEC-011 / C1 subset / Stream 10 | Miles | Arthur, Quentin | `s10/LIVE1-free-test-site` / `.claude/worktrees/LIVE1` (the site still runs here) | **Merged** `9d0e44d` (QA PASS `88cff45`). Open: QA-1 (proofs 404 under the dot-folder: fixed by the restart from main, lasting fix in HOST3), QA-2 (README backslashes: fixed in HOST5). Phone check: the user |
 
 Assignment statuses move through: `brief` → `in progress` → `handoff` → `in QA` → `QA fail` or `QA pass` → `merged`. An assignment can also be `blocked`.
 
