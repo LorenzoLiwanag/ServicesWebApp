@@ -9,7 +9,7 @@ const PAYMENT_JOB_INTERVAL_MS = 5 * 60 * 1000;
 const runJobsSafely = () =>
   runPaymentJobs().catch((err) => console.error("Payment jobs failed:", err));
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 const startServer = async () => {
   if (!process.env.JWT_SECRET) {

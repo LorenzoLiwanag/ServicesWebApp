@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/profile.css";
 import { clearAuthSession } from "../utils/auth.js";
+import { API_BASE_URL } from "../config/api.js";
 
 const emptyUser = {
   id: null,
@@ -109,7 +110,7 @@ const ProfilePage = () => {
       }
 
       try {
-        const response = await fetch("http://localhost:3000/api/auth/profile", {
+        const response = await fetch(`${API_BASE_URL}/api/auth/profile`, {
           headers: {
             Authorization: `Bearer ${token}`,
             "x-user-id": storedUser?.id ? String(storedUser.id) : "",
@@ -193,7 +194,7 @@ const ProfilePage = () => {
         }
 
         const response = await fetch(
-          "http://localhost:3000/api/auth/password/verify",
+          `${API_BASE_URL}/api/auth/password/verify`,
           {
             method: "POST",
             headers: {
@@ -227,7 +228,7 @@ const ProfilePage = () => {
         return;
       }
 
-      const response = await fetch("http://localhost:3000/api/auth/password", {
+      const response = await fetch(`${API_BASE_URL}/api/auth/password`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -287,7 +288,7 @@ const ProfilePage = () => {
       const storedUser = JSON.parse(localStorage.getItem("user") || "null");
       const userId = storedUser?.id || profileUser.id;
 
-      const response = await fetch("http://localhost:3000/api/auth/profile", {
+      const response = await fetch(`${API_BASE_URL}/api/auth/profile`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
