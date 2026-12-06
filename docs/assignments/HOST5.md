@@ -62,14 +62,32 @@
 
 ## Handoff (written by the owner)
 
-- Summary:
+- Summary: Everything for the Render + TiDB move is written and tested locally; nothing was signed up for, deployed or pushed, and the LIVE1 tunnel site was left running (health 200 after my work). The first real deploy is the only thing still unproven.
 - Files modified:
+  - New `render.yaml`: one free web service, Singapore; build installs backend (`--omit=dev`) and frontend, writes `.env.production.local` with an empty `REACT_APP_API_BASE_URL` (a file, because an empty dashboard variable may be dropped, which would make the build fall back to `localhost:3000`), the `TEST SITE - DO NOT PAY` / `NOT A REAL NUMBER` payee values and `GENERATE_SOURCEMAP=false`, then `CI=false npm run build`. Start: `cd Backend && node Database/migrate.js && FRONTEND_URL="$RENDER_EXTERNAL_URL" node server.js`. Env: `NODE_ENV=production`, `EMAIL_DEV_MODE=true`, `DB_SSL=true`, `DB_NAME=test`, `TRUST_PROXY=1`, `NODE_VERSION=22`, generated `JWT_SECRET`, `HOST` unset, and `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` as `sync: false`. Health check `/api/health`.
+  - `Backend/src/config/Database.js`: exported `dbSslOption()`; the pool gets `ssl` only when `DB_SSL=true` (TLS 1.2+, certificate verified).
+  - `Backend/app.js` (trust proxy only): hops now come from `TRUST_PROXY` (integer, default 1, invalid values fall back to 1), instead of the fixed 1.
+  - New `deploy/render/copy-staging-to-tidb.mjs`, `deploy/render/README.md` (owner guide), `deploy/render/NOTES.md` (engineer notes).
+  - New `Backend/test/host5-config.test.js`.
+  - I merged `main` into this branch (no history rewrite) because the branch predates A10 and had no test harness.
 - Tests performed, with the exact commands and results:
+  - `cd Backend && npm test` (database `swa_host5_test`): 16 tests, 16 pass, 0 fail. Four are new: `DB_SSL` is off by default (helper returns nothing and the live pool has no TLS); `DB_SSL=true` gives `rejectUnauthorized: true` and TLS 1.2; Express with `trust proxy` N takes the Nth address from the right of `X-Forwarded-For` and ignores forged leading entries; the real app answers with the default of one hop.
+  - `node src/utils/money.js` → `money.js: all checks passed`.
+  - `cd services-web-app && npm run build` → compiled (with the existing warnings), "ready to be deployed".
+  - `render.yaml` validated against Render's own JSON Schema (`https://render.com/schema/render.yaml.json`, downloaded) with Ajv 2020: valid. A copy with a bogus region is rejected, so the check can fail. This is a schema check, not a deploy.
+  - Copy script, tested end to end against a scratch local database `swa_host5copy_test` (created, migrated, dropped afterwards) with the real `swa_staging` as the source. The only differences in the test copy: the "target is this PC" guard and TLS were removed, since the real script refuses a local target. Run 1: 11 tables copied (e.g. 11 users, 2 bookings, 23 notifications); run 2: 0 added, every row skipped, exit 0. With a `proof_data` column added to the scratch table and `--proofs` pointing at LIVE1's proof folder: run 1 copied the 1 proof (bytes present), run 2 reported it already there. Output is table names and counts only; no credentials, data or file names.
+  - `git grep` for email addresses in `render.yaml` and `deploy/render`: none. `git grep -i -E "password=[^ ]|jwt_secret=[^ ]"`: only placeholders and variable references in LIVE1's files, no secret.
 - Outstanding issues:
-- Decisions requiring approval (architecture or business):
-- New dependencies:
-- Commits and branch:
-- Recommended next steps:
+  - **`TRUST_PROXY=1` is a safe default, not a confirmed one.** I could not find a Render document stating the proxy chain (the community thread did not load). Behind Render and Cloudflare the real client may be one entry further left. `deploy/render/NOTES.md` has a two-device check to run after the first deploy (login limit is 5 per 15 minutes per client) and says to set `TRUST_PROXY=2` if buckets turn out to be shared. It is an environment variable, so no code change is needed.
+  - The Render build and start commands, TiDB compatibility of the migrations, and CRA build memory on the free instance are untested until a real deploy (HOST2/HOST4 cover the migration and query fixes).
+  - The owner guide describes the Render, TiDB and UptimeRobot pages from general knowledge, not from looking at the live sites. Button names may differ slightly; the guide tells the owner to screenshot and send anything unexpected. It also tells them to stop if any page asks for a card.
+  - `DB_NAME=test` (TiDB Cloud's default database) is my assumption; the brief did not name the database. Change it in `render.yaml` and in `tidb.env` together if you prefer another name.
+  - Proof copy only runs once migration 016 (HOST3) exists in TiDB, and needs `--proofs <folder>`; until then it says so and skips them.
+  - `copy-staging-to-tidb.mjs` keeps one table in memory at a time; fine at test volumes (noted with a `ponytail:` comment).
+- Decisions requiring approval (architecture or business): none. Defaults I chose, to confirm: `DB_NAME=test`; fallback name `worksforyou-test` (the guide tells the owner to ask you, rather than edit `render.yaml` themselves).
+- New dependencies: none.
+- Commits and branch: `s10/HOST5-render-config` (includes a merge of `main`), commit message "HOST5: Render Blueprint, DB_SSL, TRUST_PROXY, TiDB copy script, owner guide", plus this handoff commit. Not pushed.
+- Recommended next steps: Arthur reviews `render.yaml` and the guide; Quentin runs `npm test` and re-reads the guide as a non-technical user would. After HOST2/3/4 are on `main` and the code is on GitHub, the owner follows `deploy/render/README.md`; then you run the copy script (back up `swa_staging` first) and I run the trust-proxy check and a smoke test on the Render URL.
 
 ---
 

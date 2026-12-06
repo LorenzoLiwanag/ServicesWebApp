@@ -16,9 +16,11 @@ import { streamDepositProof } from "./src/controllers/paymentController.js";
 
 const app = express();
 
-// Behind the Cloudflare tunnel (or any single reverse proxy): trust one hop, so
-// rate limits and req.protocol see the real client IP and https.
-app.set("trust proxy", 1);
+// Behind a reverse proxy (the Cloudflare tunnel, Render): TRUST_PROXY is how many proxy hops to trust, so
+// rate limits and req.protocol see the real client IP and https. Default 1. Never `true`: that lets a
+// client forge X-Forwarded-For. See deploy/render/NOTES.md for how the value is checked.
+const trustProxyHops = Number(process.env.TRUST_PROXY ?? 1);
+app.set("trust proxy", Number.isInteger(trustProxyHops) && trustProxyHops >= 0 ? trustProxyHops : 1);
 
 // Restrict CORS to known origins. In production, set CORS_ORIGINS (or
 // FRONTEND_URL) to a comma-separated list of allowed origins. In development we

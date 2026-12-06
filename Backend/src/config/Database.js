@@ -3,6 +3,11 @@ import { loadEnv } from "./loadEnv.js";
 
 loadEnv();
 
+// DB_SSL=true: TLS with the server certificate verified (TiDB Cloud requires it). Off by default, so local
+// MySQL is unchanged.
+export const dbSslOption = (env = process.env) =>
+  env.DB_SSL === "true" ? { minVersion: "TLSv1.2", rejectUnauthorized: true } : undefined;
+
 const database = mysql.createPool({
   host: process.env.DB_HOST || "localhost",
   port: Number(process.env.DB_PORT || 3306),
@@ -16,6 +21,7 @@ const database = mysql.createPool({
   // service dates people pick. DATEs come back as plain "YYYY-MM-DD".
   timezone: "+08:00",
   dateStrings: ["DATE"],
+  ssl: dbSslOption(),
 });
 
 database.on("connection", (connection) => {
