@@ -83,7 +83,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | A1A5 | Phase A / A1 + A5 / Stream 1 | Victor | Derek (A5 review) | `s1/A1A5-provider-and-role` (worktree deregistered) | **Merged** `c8beeac` (QA PASS `a8f944a`). `npm test` on main: 12/12 |
 | A6A4 | Phase A / A6 + A4 / Stream 1 | Victor | Derek (review) | `s1/A6A4-reset-and-reference` / `.claude/worktrees/A6A4` | **In QA** (handoff `d1aa9df`; Derek PASS `f4f07d5`, Quentin next). Run the duplicate-check query on dev and staging before 014 is applied there |
 | HOST-1 | Free-hosting design | Arthur | none | none (read-only) | **Done** (advisory). Render free + TiDB Starter; P-008 awaits the user |
-| HOST2 | TiDB query fixes T3–T5 / Stream 1 | Victor | Derek | `s1/HOST2-tidb-queries` / `.claude/worktrees/HOST2` | **In progress** (after the A6A4 014 split) |
+| HOST2 | TiDB query fixes T3–T5 / Stream 1 | Victor | Derek | `s1/HOST2-tidb-queries` / `.claude/worktrees/HOST2` | **In QA** (handoff `74f7113`; Derek, then Quentin) |
 | HOST3 | Proofs in DB, migration 016 | Victor | Derek | `s1/HOST3-proofs-in-db` (created after HOST2 merges) | **Brief** (queued) |
 | HOST4 | Split ALTERs in 004–006 (DEC-013) | Derek | Quentin | `s3/HOST4-split-alters` / `.claude/worktrees/HOST4` | **In progress** |
 | HOST5 | Render config, data copy, user guide | Miles | Arthur, Quentin | `s10/HOST5-render-config` (from LIVE1) / `.claude/worktrees/HOST5` | **In progress** |
