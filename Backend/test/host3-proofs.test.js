@@ -109,6 +109,29 @@ test("HOST3: the magic-byte check still rejects a non-image", async () => {
   assert.deepEqual(await paymentIdOf(booking.bookingId), []);
 });
 
+test("HOST3: an old row with no proof_data is served from disk, even under a dot-folder (QA-1)", async () => {
+  // A synthetic file, not a real proof. In a worktree PROOF_DIR sits under
+  // .claude/, which a joined absolute path made sendFile refuse.
+  const booking = await acceptedBooking();
+  const fileName = `${crypto.randomUUID()}.png`;
+  const bytes = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), crypto.randomBytes(256)]);
+  fs.mkdirSync(PROOF_DIR, { recursive: true });
+  fs.writeFileSync(path.join(PROOF_DIR, fileName), bytes);
+  try {
+    const [result] = await db.execute(
+      `INSERT INTO booking_payment (booking_request_id, kind, status, amount, gcash_reference, proof_path)
+       VALUES (?, 'deposit', 'submitted', 250.00, ?, ?)`,
+      [booking.bookingId, `H3E${booking.bookingId}`, fileName]
+    );
+    const res = await getProof(result.insertId, booking.client.token);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("content-type"), "image/png");
+    assert.ok(Buffer.from(await res.arrayBuffer()).equals(bytes));
+  } finally {
+    fs.rmSync(path.join(PROOF_DIR, fileName), { force: true });
+  }
+});
+
 test("HOST3: an old row with no proof_data and no file on disk gets 404", async () => {
   const booking = await acceptedBooking();
   const [result] = await db.execute(

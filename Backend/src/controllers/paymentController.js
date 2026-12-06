@@ -93,7 +93,9 @@ export const streamDepositProof = async (req, res) => {
     }
     // ponytail: disk fallback for proofs uploaded before migration 016. Remove it,
     // with PROOF_DIR, once HOST5's copy script has filled proof_data everywhere.
-    res.sendFile(path.join(PROOF_DIR, path.basename(proof.proofPath)), (err) => {
+    // `root` keeps send's dotfile check to the file name: a joined absolute path
+    // under a dot-folder (e.g. .claude/worktrees) was silently refused (QA-1).
+    res.sendFile(path.basename(proof.proofPath), { root: PROOF_DIR }, (err) => {
       if (err && !res.headersSent) res.status(404).json({ message: "Proof file is missing" });
     });
   } catch (err) {
