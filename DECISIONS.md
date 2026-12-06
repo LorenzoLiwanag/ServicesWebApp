@@ -103,4 +103,11 @@ Business and payment decisions already live elsewhere and are not repeated here:
 
 ## Pending approval
 
-(none)
+### P-008: Host the test site on Render free + TiDB Cloud Starter, with proofs stored in the database
+- Proposed by: Arthur, 2026-12-06 (HOST-1). Status: **Proposed**, requires user approval
+- Detail and evidence: `docs/assignments/HOST-1.md`. Test site only; PLAN §2 question 7 (production host) and the launch gates stay as they are.
+- The user is asked to approve four things:
+  1. Pushing `main` to the private GitHub repository (Render deploys from it).
+  2. A one-time exception to "never edit a migration on `main`": split the `ALTER` statements in migrations 004, 005 and 006 into one change each. TiDB rejects them as written. The resulting schema is identical, and databases that already ran them are not affected.
+  3. Payment proofs stored in a new column `booking_payment.proof_data` (migration 016) instead of on disk. This changes PLAN §2's settled item "file storage: local disk". Backups then contain proofs and are handled as sensitive.
+  4. The free-tier limits in HOST-1 §5: not a production host, possible restarts, monthly quotas, no outbound SMTP.

@@ -2,7 +2,7 @@
 
 Adrian is the only editor. The phase scope comes from `PLAN.md` §5 and the streams from §8. This file only tracks status, so it does not repeat them.
 
-Last updated: 2026-12-06 (Adrian). A8, A10 and A1A5 merged. Priority: LIVE1 (DEC-011). Active: LIVE1, A6A4, A3 (test after LIVE1).
+Last updated: 2026-12-06 (Adrian). Free always-on hosting designed (HOST-1, P-008 awaiting the user). Active: LIVE1 (QA), A3 (QA), A6A4 (014 split, then QA), HOST2.
 
 ## 1. Phase gates
 
@@ -57,6 +57,7 @@ The migrations on `main` are `001`–`013` (latest: `013_payment_system.sql`). *
 | No. | Reserved for | Assignment | Status |
 |---|---|---|---|
 | 014 | A4: generated live-reference column and unique index | A6A4 | Reserved |
+| 016 | Proofs in the DB: `booking_payment.proof_data MEDIUMBLOB` (HOST-1 §3), if P-008 is approved | HOST3 | Reserved |
 | 015 | A2: nullable `booking_request.penalty_amount` (ARCH-001 F3) | Stream 1, the A2 assignment | Reserved |
 
 Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `review` table), and the B migration for hold-resolution columns and the RESTRICT conversion (ARCH-001 F13, F15).
@@ -68,6 +69,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | `Backend/seed_admin.js`, new `Backend/scripts/create-admin.js`, `Backend/Database/seed.js` (production guard only), `.gitignore`, `Backend/qa_*.mjs`, QA PDFs, `generate_qa_pdf.py`, `Backend/test/a3*.test.js` | A3 | 2026-12-06 |
 | `Backend/package.json` (`scripts`) | A3 (keep A10's `test` script when rebasing) | 2026-12-06 |
 | `emailService.js` (`sendPasswordResetEmail`), `authController.js` (reset handler) and its token model or service, `paymentModel.js` (`submitDeposit`), migration `014_*.sql`, `Backend/test/a6*` and `a4*` | A6A4 | 2026-12-06 |
+| `bookingModel.js` (`BOOKING_SELECT`, `loadBooking`), `messageModel.js` (`getConversationsForUser`), `Backend/test/host2*` | HOST2 | 2026-12-06 |
 | `Backend/app.js`, `Backend/server.js`, the 13 frontend files with a hardcoded API URL (see LIVE1 brief), new `services-web-app/src/config/api.js`, `deploy/local-tunnel/**` | LIVE1 | 2026-12-06 |
 
 ## 6. Assignments
@@ -78,6 +80,8 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | A10 | Phase A / A10 test harness / Stream 4 | Quentin | Derek (QA) | `s4/A10-test-harness` (worktree removed) | **Merged** `4cbf48e` (QA PASS `facbefd`, Derek). `npm test` on main: 7/7 |
 | A1A5 | Phase A / A1 + A5 / Stream 1 | Victor | Derek (A5 review) | `s1/A1A5-provider-and-role` (worktree deregistered) | **Merged** `c8beeac` (QA PASS `a8f944a`). `npm test` on main: 12/12 |
 | A6A4 | Phase A / A6 + A4 / Stream 1 | Victor | Derek (review) | `s1/A6A4-reset-and-reference` / `.claude/worktrees/A6A4` | **In QA** (handoff `d1aa9df`; Derek PASS `f4f07d5`, Quentin next). Run the duplicate-check query on dev and staging before 014 is applied there |
+| HOST-1 | Free-hosting design | Arthur | none | none (read-only) | **Done** (advisory). Render free + TiDB Starter; P-008 awaits the user |
+| HOST2 | TiDB query fixes T3–T5 / Stream 1 | Victor | Derek | `s1/HOST2-tidb-queries` / `.claude/worktrees/HOST2` | **In progress** (after the A6A4 014 split) |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
 | A3 | Phase A / A3 / Stream 2 | Miles | Derek (security review) | `s2/A3-admin-script` / `.claude/worktrees/A3` | **In QA** (Derek security review, then Quentin) |
 | LIVE1 | DEC-011 / C1 subset / Stream 10 | Miles | Arthur (risk review), Quentin (QA) | `s10/LIVE1-free-test-site` / `.claude/worktrees/LIVE1` | **LIVE** at the tunnel URL (handoff `1621b43`); **In QA** (Quentin). Runs from the LIVE1 worktree without A1A5; redeploy from main after merge |
@@ -103,6 +107,7 @@ In Phase B, Stream 7 (Reviews) and Stream 4 can start in parallel once Stream 1 
 |---|---|---|---|
 | `.claude/worktrees/kind-almeida-e91d14` | `claude/kind-almeida-e91d14` | (older) | Has uncommitted work. **Do not touch** |
 | `.claude/worktrees/A6A4` | `s1/A6A4-reset-and-reference` | Victor | |
+| `.claude/worktrees/HOST2` | `s1/HOST2-tidb-queries` | Victor | |
 | `.claude/worktrees/A3` | `s2/A3-admin-script` | Miles | |
 | `.claude/worktrees/LIVE1` | `s10/LIVE1-free-test-site` | Miles | |
 
