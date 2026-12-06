@@ -1,4 +1,7 @@
-.claude/
+# Claude Code: share agent roles and project settings; keep worktrees and local settings private
+.claude/*
+!.claude/agents/
+!.claude/settings.json
 backend-smoke*.log
 
 # Payment proof screenshots (customer financial data)
