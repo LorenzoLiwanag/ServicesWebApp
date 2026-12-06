@@ -1,0 +1,47 @@
+# Render Blueprint: one free web service that serves the website and the API from one URL.
+# Guide for the owner: deploy/render/README.md. Database: TiDB Cloud (MySQL-compatible), not on Render.
+# TEST SITE: no real money (payee says TEST), no real email. Nothing secret is stored in this file.
+services:
+  - type: web
+    name: worksforyou # the URL becomes https://worksforyou.onrender.com; see the guide for the fallback name
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: |
+      set -e
+      cd Backend && npm ci --omit=dev
+      cd ../services-web-app && npm ci --include=dev
+      printf 'REACT_APP_API_BASE_URL=\nREACT_APP_GCASH_NAME=TEST SITE - DO NOT PAY\nREACT_APP_GCASH_NUMBER=NOT A REAL NUMBER\nGENERATE_SOURCEMAP=false\n' > .env.production.local
+      CI=false npm run build
+    # Render's free plan has no pre-deploy step, so the start command does it all: map the TIDB_* values to
+    # the app's DB_* names, create the database if missing, run migrations (they skip ones already applied),
+    # then start the server.
+    startCommand: export DB_HOST="$TIDB_HOST" DB_PORT="$TIDB_PORT" DB_USER="$TIDB_USER" DB_PASSWORD="$TIDB_PASSWORD" FRONTEND_URL="$RENDER_EXTERNAL_URL" && cd Backend && node ../deploy/render/ensure-database.mjs && node Database/migrate.js && node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: EMAIL_DEV_MODE # Render blocks SMTP anyway; links are printed in the log instead
+        value: "true"
+      - key: DB_SSL # TiDB Cloud requires TLS; the certificate is verified
+        value: "true"
+      - key: DB_NAME # created on first start by deploy/render/ensure-database.mjs
+        value: swa_live
+      - key: TRUST_PROXY # proxy hops in front of the app; see deploy/render/NOTES.md
+        value: "1"
+      - key: LOG_XFF_COUNT # first deploy only: logs the X-Forwarded-For count to set TRUST_PROXY, then delete this
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      # The four values below come from TiDB Cloud. You paste them in Render's dashboard when asked
+      # (the same names as in your tidb.env file). The start command maps them to the app's DB_* names.
+      - key: TIDB_HOST
+        sync: false
+      - key: TIDB_PORT
+        sync: false
+      - key: TIDB_USER
+        sync: false
+      - key: TIDB_PASSWORD
+        sync: false

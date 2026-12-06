@@ -16,9 +16,27 @@ import { streamDepositProof } from "./src/controllers/paymentController.js";
 
 const app = express();
 
-// Behind the Cloudflare tunnel (or any single reverse proxy): trust one hop, so
-// rate limits and req.protocol see the real client IP and https.
-app.set("trust proxy", 1);
+// Behind a reverse proxy (the Cloudflare tunnel, Render): TRUST_PROXY is how many proxy hops to trust, so
+// rate limits and req.protocol see the real client IP and https. Default 1. Never `true`: that lets a
+// client forge X-Forwarded-For. See deploy/render/NOTES.md for how the value is checked.
+const trustProxyHops = Number(process.env.TRUST_PROXY ?? 1);
+app.set("trust proxy", Number.isInteger(trustProxyHops) && trustProxyHops >= 0 ? trustProxyHops : 1);
+
+// First-deploy aid: LOG_XFF_COUNT=true logs how many addresses X-Forwarded-For holds, once per distinct count
+// (the right TRUST_PROXY for a real visitor equals that count). Counts only, never the addresses. Remove the
+// variable once TRUST_PROXY is set.
+if (process.env.LOG_XFF_COUNT === "true") {
+  const seen = new Set();
+  app.use((req, res, next) => {
+    const header = req.headers["x-forwarded-for"];
+    const count = header ? String(header).split(",").length : 0;
+    if (seen.size < 5 && !seen.has(count)) {
+      seen.add(count);
+      console.log(`X-Forwarded-For has ${count} address(es) on ${req.method} ${req.path.slice(0, 30)}`);
+    }
+    next();
+  });
+}
 
 // Restrict CORS to known origins. In production, set CORS_ORIGINS (or
 // FRONTEND_URL) to a comma-separated list of allowed origins. In development we
