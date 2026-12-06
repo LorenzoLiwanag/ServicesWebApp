@@ -95,6 +95,12 @@ Business and payment decisions already live elsewhere and are not repeated here:
 - The user also told the team to solve blockers on its own as far as it can. Under this, Quentin may create the restricted `swa_test` MySQL account himself, using the app's own DB credentials without printing them.
 - Assignment: LIVE1 (Miles). Arthur reviews the risks in parallel.
 
+### DEC-012: Test-site data is kept; a permanent URL on free hosting
+- Date and source: 2026-12-06, the user, directly
+- Status: **Approved**
+- Data on the live site must persist. Remove the "data may be wiped" banner, never reset `swa_staging`, and keep a daily backup of it. The "TEST SITE - DO NOT PAY" payee text stays, because no real money moves until C8 (DEC-009).
+- The site must be reachable at a stable URL that does not depend on this PC, at no cost. Search-engine listing is welcome but not required. The hosting choice is pending the user's sign-up (see the report on 2026-12-06).
+
 ## Pending approval
 
 (none)
