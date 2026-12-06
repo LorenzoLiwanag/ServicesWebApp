@@ -7,12 +7,13 @@ services:
     runtime: node
     plan: free
     region: singapore
-    buildCommand: |
-      set -e
+    # One single line on purpose (the folded ">-" joins these lines with spaces): the multi-line form made
+    # npm ci receive extra arguments on Render.
+    buildCommand: >-
       cd Backend && npm ci --omit=dev
-      cd ../services-web-app && npm ci --include=dev
-      printf 'REACT_APP_API_BASE_URL=\nREACT_APP_GCASH_NAME=TEST SITE - DO NOT PAY\nREACT_APP_GCASH_NUMBER=NOT A REAL NUMBER\nGENERATE_SOURCEMAP=false\n' > .env.production.local
-      CI=false npm run build
+      && cd ../services-web-app && npm ci --include=dev
+      && printf 'REACT_APP_API_BASE_URL=\nREACT_APP_GCASH_NAME=TEST SITE - DO NOT PAY\nREACT_APP_GCASH_NUMBER=NOT A REAL NUMBER\nGENERATE_SOURCEMAP=false\n' > .env.production.local
+      && CI=false npm run build
     # Render's free plan has no pre-deploy step, so the start command does it all: map the TIDB_* values to
     # the app's DB_* names, create the database if missing, run migrations (they skip ones already applied),
     # then start the server.
