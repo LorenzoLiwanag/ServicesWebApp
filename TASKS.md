@@ -81,6 +81,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | HOST3 | Proofs in DB, migration 016 | Victor | Derek | `s1/HOST3-proofs-in-db` / `.claude/worktrees/HOST3` | **Ready for QA** (rebased on main, head `479fa77`; Derek PASS) |
 | HOST4 | Split ALTERs in 004–006 (DEC-013) | Derek | Quentin | `s3/HOST4-split-alters` | **Merged** (QA PASS `069f514`). Start TiDB Cloud from an empty database |
 | HOST5 | Render config, data copy, user guide | Miles | Arthur, Quentin | `s10/HOST5-render-config` (from LIVE1) / `.claude/worktrees/HOST5` | **Ready for QA** (`8bafe00`; Arthur's must-fixes done) |
+| HOST6 | Suite on real TiDB Cloud (HOST-1 item 7) | Quentin | Derek | `s4/HOST6-tidb-run` (created after HOST3 merges) | **Brief** (queued) |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
 | A3 | Phase A / A3 / Stream 2 | Miles | Derek (security) | `s2/A3-admin-script` | **Merged** `edc40e1` (QA PASS). `npm test` on main: 16/16. C8 note: run `create-admin` with `NODE_ENV=production` |
 | LIVE1 | DEC-011 / C1 subset / Stream 10 | Miles | Arthur, Quentin | `s10/LIVE1-free-test-site` / (the site now runs from the main checkout) | **Merged** `9d0e44d` (QA PASS `88cff45`). QA-1 fixed (restart from main, confirmed by Miles; lasting fix in HOST3), QA-2 (README backslashes: fixed in HOST5). Phone check: **passed** (the user, 2026-12-06, mobile data) |
