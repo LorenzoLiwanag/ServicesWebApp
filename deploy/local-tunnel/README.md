@@ -1,7 +1,8 @@
 # Works For You: free public test site (this PC + Cloudflare quick tunnel)
 
 A test site, not production. No real money (the payee reads "TEST SITE - DO NOT PAY"), no real emails
-(`EMAIL_DEV_MODE=true`), and the data is disposable. Free: no account, card or domain.
+(`EMAIL_DEV_MODE=true`). **The data is kept**: restarts never touch `swa_staging`, and it is backed up daily
+(see Backups). Free: no account, card or domain.
 
 ## Use it
 
@@ -38,12 +39,27 @@ running after you close the terminal or the agent session.
    JWT_SECRET=<48+ random characters, not the dev secret>
    NODE_ENV=production
    EMAIL_DEV_MODE=true
-   SITE_BANNER=TEST SITE: data may be wiped, use a throwaway password
    ```
    `start-live.ps1` refuses to run unless `DB_NAME` and `DB_USER` are both `swa_staging`.
 4. Create the admin with `Backend\scripts\create-admin.js` (A3), with the staging env loaded.
    Never run `npm run seed`: its passwords are in git history. The start script refuses to open the
    tunnel if any seeded account exists.
+
+## Backups
+
+`backup-staging.ps1` dumps `swa_staging` (as the restricted `swa_staging` user, password read from
+`staging.env`, never printed) to `%USERPROFILE%.swaackupsswa_staging-<date>-<time>.sql` and keeps the newest 14.
+
+| | |
+|---|---|
+| Back up now | `powershell -File deploylocal-tunnelackup-staging.ps1` |
+| Daily at 03:00 (once) | `powershell -File deploylocal-tunnelackup-staging.ps1 -Register` (task `SWA-Staging-Backup`; runs at the next opportunity if the PC was off) |
+| Remove the daily task | `Unregister-ScheduledTask SWA-Staging-Backup -Confirm:$false` |
+| Restore (after a loss) | `mysql -u swa_staging -p swa_staging < <backup file>` |
+
+The task points at the script's current path: if the repository folder moves, run `-Register` again.
+Never drop or re-create `swa_staging`. After a merge that adds migrations, run only the new ones with
+`npm run migrate` (it skips applied ones), and take a backup first.
 
 ## Safety
 

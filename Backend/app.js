@@ -67,17 +67,11 @@ app.get("/api/payments/:paymentId/proof", requireAuth, streamDepositProof);
 // any non-/api GET so client-side routes (/admin, /login, ...) work on refresh.
 const buildDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../services-web-app/build");
 if (fs.existsSync(path.join(buildDir, "index.html"))) {
-  let indexHtml = fs.readFileSync(path.join(buildDir, "index.html"), "utf8");
-  // Optional notice bar for test sites (SITE_BANNER), added to the page here so the frontend stays untouched.
-  if (process.env.SITE_BANNER) {
-    const text = process.env.SITE_BANNER.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-    const bar = `<div style="background:#b45309;color:#fff;font:600 14px/1.4 system-ui,sans-serif;padding:8px 12px;text-align:center">${text}</div>`;
-    indexHtml = indexHtml.replace(/<body[^>]*>/, (m) => m + bar);
-  }
-  app.use(express.static(buildDir, { index: false }));
+  app.use(express.static(buildDir));
   app.use((req, res, next) => {
     if (req.method !== "GET" || req.path.startsWith("/api")) return next();
-    res.type("html").send(indexHtml);
+    // `root` (not a joined path): sendFile ignores paths that contain a dot-folder such as .claude.
+    res.sendFile("index.html", { root: buildDir });
   });
 }
 
