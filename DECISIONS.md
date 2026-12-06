@@ -76,12 +76,16 @@ Business and payment decisions already live elsewhere and are not repeated here:
 - The user will settle question 9 (holding client money), the GCash account type and its limits, and question 1 (late-cancel split) with the client. Engineering does not wait for them.
 - The C8 gate is unchanged: no real money moves in production until the user signs off.
 
-## Pending approval
-
-### P-007: Bring the deployment forward to a staging site
+### DEC-010: Deploy to a staging site early, on the default VPS (was P-007)
+- Date and source: 2026-12-06, the user, directly
+- Status: **Approved**. Hosting is PLAN §2 question 7's default: one VPS with MySQL on the same host and a reverse proxy with a normal certificate.
+- The proposal as approved follows.
 - Proposed by: Adrian, on 2026-12-06, after the user made "published and live" the priority
-- Status: **Proposed**
 - Today Stream 10 (deployment, C1–C7) waits for the Phase B Verify before anything is hosted.
 - Proposal: once Stream 2 merges, Miles deploys `main` to a staging host (C1, C2 and the backups in C3). This runs in parallel with Phase B and uses no real money. Every later merge is redeployed there, so launch becomes a switch rather than a project. The production launch keeps its gates (B Verify, C8 and C9).
 - Needs from the user: the host (PLAN §2 question 7, default: one VPS with MySQL and a reverse proxy) and a domain or subdomain for staging.
 - Arthur reviews the staging setup before the first deploy.
+
+## Pending approval
+
+(none)

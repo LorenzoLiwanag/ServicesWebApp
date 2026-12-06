@@ -27,7 +27,7 @@ Last updated: 2026-12-06 (Adrian). Phase A started (DEC-008). Wave 1: A10, A1A5,
 | 7 | Reviews | B4 | Sofia | Victor, Derek | (parallel; starting needs Phase B approval) |
 | 8 | Lifecycle rules | B5, B6, B8 | Victor | Derek | 1 and 4 |
 | 9 | Admin user management | B7 | Sofia | Victor, Derek | 3 and 5 |
-| 10 | Deployment | C1–C7 | Miles | Derek, Quentin | 2 |
+| 10 | Deployment | C1–C7 (staging first, DEC-010) | Miles | Derek, Quentin | 2. Staging deploy runs in parallel with Phase B; production keeps its gates |
 
 Hard rules:
 
