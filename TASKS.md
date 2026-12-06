@@ -78,7 +78,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | A6A4 | Phase A / A6 + A4 / Stream 1 | Victor | Derek | `s1/A6A4-reset-and-reference` | **Merged** (QA PASS). Migration 014 is not yet applied to `swa_staging`: back up, run Derek's duplicate query, then migrate before the next local restart |
 | HOST-1 | Free-hosting design | Arthur | none | none (read-only) | **Done** (advisory). Render free + TiDB Starter; P-008 awaits the user |
 | HOST2 | TiDB query fixes T3–T5 / Stream 1 | Victor | Derek | `s1/HOST2-tidb-queries` | **Merged** (QA PASS `4215b31`). The real-TiDB run is HOST-1 item 7 |
-| HOST3 | Proofs in DB, migration 016 | Victor | Derek | `s1/HOST3-proofs-in-db` / `.claude/worktrees/HOST3` | **Ready for QA** (rebased on main, head `479fa77`; Derek PASS) |
+| HOST3 | Proofs in DB, migration 016 | Victor | Derek | `s1/HOST3-proofs-in-db` / `.claude/worktrees/HOST3` | **Ready for QA** (rebased on main, head `6b82f70`; Derek PASS) |
 | HOST4 | Split ALTERs in 004–006 (DEC-013) | Derek | Quentin | `s3/HOST4-split-alters` | **Merged** (QA PASS `069f514`). Start TiDB Cloud from an empty database |
 | HOST5 | Render config, data copy, user guide | Miles | Arthur, Quentin | `s10/HOST5-render-config` (from LIVE1) / `.claude/worktrees/HOST5` | **Ready for QA** (`8bafe00`; Arthur's must-fixes done) |
 | HOST6 | Suite on real TiDB Cloud (HOST-1 item 7) | Quentin | Derek | `s4/HOST6-tidb-run` (created after HOST3 merges) | **Brief** (queued) |
