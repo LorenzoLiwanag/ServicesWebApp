@@ -53,6 +53,24 @@ The known limits are accepted by the user for now: the PC must be on, and the UR
   - DNS, paid hosting and any account sign-up
   - pushing to GitHub
 
+**Must fix before the URL goes public (Arthur's risk review, 2026-12-06).** These override scope items 5 and 7 where they conflict.
+1. **A dedicated port, failing closed.**
+   - Run staging on its own port, such as 3100, never 3000. The dev backend on the dev database uses 3000, so a tunnel pointed at 3000 after a failed staging start would publish the dev database.
+   - `start-live.ps1` confirms that its own backend is up on that port (for example, `/api/health` answers from the process it started) **before** it opens the tunnel, and aborts otherwise.
+2. **Loopback only.** In the live run the backend listens on `127.0.0.1`, for example through a `HOST` environment variable that defaults to the current behaviour. `trust proxy` is set, so a direct LAN connection could otherwise spoof `X-Forwarded-For` past the rate limits.
+3. **A restricted database user.**
+   - Connect as a MySQL user, such as `swa_staging@localhost`, that is granted privileges on `swa_staging` only. Create it the way Quentin created `swa_test`: with the app's own credentials loaded by `loadEnv`, never printed. Do not use the dev credentials.
+   - `start-live.ps1` refuses to start unless `DB_NAME` is exactly `swa_staging`. `Database.js` falls back to `Services_Web_App` when it is missing.
+4. **No seeded accounts.**
+   - Never run `npm run seed` or the old `seed_admin.js` against `swa_staging`; their passwords are in git history.
+   - Before the tunnel opens, confirm that the `users` table holds only the admin that A3's script created.
+5. **Already in scope; verify it:** the build contains no `gcash-qr.png` and no GCash number.
+
+Cheap extras that are recommended but do not block:
+- a visible "TEST SITE: data may be wiped, use a throwaway password" banner
+- `GENERATE_SOURCEMAP=false` in the build
+- after merge, running the site from a location other than the LIVE1 worktree, since removing the worktree would kill it. Propose where in the handoff.
+
 **Files you may edit.** These are locked in TASKS.md §5:
 - `Backend/app.js` and `Backend/server.js`
 - the 13 frontend files listed above, plus one new `services-web-app/src/config/api.js` (or similar)
