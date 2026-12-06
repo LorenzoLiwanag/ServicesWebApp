@@ -33,11 +33,13 @@ What each service does:
    Copy the values with the copy buttons rather than retyping them.
 
    ```
-   DB_HOST=...
-   DB_PORT=...
-   DB_USER=...
-   DB_PASSWORD=...
+   TIDB_HOST=...
+   TIDB_PORT=...
+   TIDB_USER=...
+   TIDB_PASSWORD=...
    ```
+
+   There is no database name to enter: the setup creates one called `swa_live` by itself.
 
 8. Save and close. Keep the TiDB page open (or keep the file): you paste the same four values in Part 2.
 
@@ -51,8 +53,9 @@ What each service does:
 5. Render reads the settings and shows one service named **worksforyou**. If it says the name is already
    taken, stop and tell Adrian. He will change it to `worksforyou-test` and your address becomes
    `https://worksforyou-test.onrender.com`.
-6. Render asks you for four values: `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`. Paste each one from your
-   `tidb.env` file. Nothing else needs filling in.
+6. Render asks you for four values: `TIDB_HOST`, `TIDB_PORT`, `TIDB_USER`, `TIDB_PASSWORD`. They have the same
+   names as the lines in your `tidb.env` file. Paste each value (the part after the `=`). Nothing else needs
+   filling in.
 7. Click **Apply** (or **Deploy Blueprint**). The first build takes about 10 minutes. Wait until the status
    says **Live** (green).
 8. Tell Adrian: **"Render is Live."** He moves the existing test data across. That is the one step you do not

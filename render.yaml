@@ -13,8 +13,10 @@ services:
       cd ../services-web-app && npm ci --include=dev
       printf 'REACT_APP_API_BASE_URL=\nREACT_APP_GCASH_NAME=TEST SITE - DO NOT PAY\nREACT_APP_GCASH_NUMBER=NOT A REAL NUMBER\nGENERATE_SOURCEMAP=false\n' > .env.production.local
       CI=false npm run build
-    # Render's free plan has no pre-deploy step, so migrations run at start (they skip ones already applied).
-    startCommand: cd Backend && node Database/migrate.js && FRONTEND_URL="$RENDER_EXTERNAL_URL" node server.js
+    # Render's free plan has no pre-deploy step, so the start command does it all: map the TIDB_* values to
+    # the app's DB_* names, create the database if missing, run migrations (they skip ones already applied),
+    # then start the server.
+    startCommand: export DB_HOST="$TIDB_HOST" DB_PORT="$TIDB_PORT" DB_USER="$TIDB_USER" DB_PASSWORD="$TIDB_PASSWORD" FRONTEND_URL="$RENDER_EXTERNAL_URL" && cd Backend && node ../deploy/render/ensure-database.mjs && node Database/migrate.js && node server.js
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
@@ -25,18 +27,19 @@ services:
         value: "true"
       - key: DB_SSL # TiDB Cloud requires TLS; the certificate is verified
         value: "true"
-      - key: DB_NAME
-        value: test # TiDB Cloud's default database
+      - key: DB_NAME # created on first start by deploy/render/ensure-database.mjs
+        value: swa_live
       - key: TRUST_PROXY # proxy hops in front of the app; see deploy/render/NOTES.md
         value: "1"
       - key: JWT_SECRET
         generateValue: true
-      # The four values below come from TiDB Cloud. You paste them in Render's dashboard when asked.
-      - key: DB_HOST
+      # The four values below come from TiDB Cloud. You paste them in Render's dashboard when asked
+      # (the same names as in your tidb.env file). The start command maps them to the app's DB_* names.
+      - key: TIDB_HOST
         sync: false
-      - key: DB_PORT
+      - key: TIDB_PORT
         sync: false
-      - key: DB_USER
+      - key: TIDB_USER
         sync: false
-      - key: DB_PASSWORD
+      - key: TIDB_PASSWORD
         sync: false

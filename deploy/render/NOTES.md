@@ -6,7 +6,8 @@ The owner's guide is `README.md`. This file is for whoever deploys and checks it
 
 | File | Purpose |
 |---|---|
-| `render.yaml` (repo root) | The Blueprint: one free web service, Singapore. Build installs both packages and builds the frontend; start runs migrations then the server. |
+| `render.yaml` (repo root) | The Blueprint: one free web service, Singapore. Build installs both packages and builds the frontend; start maps `TIDB_*` to `DB_*`, creates the database, runs migrations, then the server. |
+| `ensure-database.mjs` | Run by the start command: `CREATE DATABASE IF NOT EXISTS` for `DB_NAME` (`swa_live`). |
 | `copy-staging-to-tidb.mjs` | One-off copy of `swa_staging` (and the proof files) into TiDB. |
 | `Backend/src/config/Database.js` | `DB_SSL=true` turns on TLS with certificate verification. Off by default. |
 | `Backend/app.js` | `TRUST_PROXY` (hops, default 1) replaces the fixed `trust proxy` value. |
@@ -61,7 +62,7 @@ This is a schema check, not a deploy: only the first real deploy proves the buil
 - The free instance has little memory. If the frontend build runs out of memory, build with
   `GENERATE_SOURCEMAP=false` (already set) and, if still needed, add `NODE_OPTIONS=--max-old-space-size=400`
   to the build command.
-- `DB_NAME` is `test`, TiDB Cloud's default database. Change it in `render.yaml` and the copy target
-  (`DB_NAME` in `tidb.env`) together if another name is wanted.
+- Database name is `swa_live` (`DB_NAME` in `render.yaml`, `TARGET_DB` in the copy script). Render holds the
+  four `TIDB_*` values; the start command exports them as the app's `DB_*` names. Change the name in both places together.
 - `EMAIL_DEV_MODE=true`: Render blocks SMTP, and password-reset links are only printed in the service log.
 - Check TiDB Cloud's and Render's current free-tier limits before relying on them; they change.

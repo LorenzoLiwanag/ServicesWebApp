@@ -4,8 +4,9 @@
 //   node deploy/render/copy-staging-to-tidb.mjs --proofs <folder with the proof files>
 //
 // Source: %USERPROFILE%\.swa\staging.env (the restricted swa_staging user).
-// Target: %USERPROFILE%\.swa\tidb.env (DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, optional DB_NAME; default "test").
-// Run the first Render deploy BEFORE this: its start command creates the tables (migrations).
+// Target: %USERPROFILE%\.swa\tidb.env (TIDB_HOST, TIDB_PORT, TIDB_USER, TIDB_PASSWORD), database swa_live
+// (created here if it is missing). Run the first Render deploy BEFORE this: its start command runs the
+// migrations that create the tables.
 // Safe to run twice: rows already in the target are skipped (INSERT IGNORE by primary key); proofs are
 // only written where proof_data is still empty. Prints only table names and counts, never credentials,
 // data or proof file names.
@@ -20,6 +21,7 @@ import { fileURLToPath } from "node:url";
 const mysql = createRequire(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../Backend/package.json"))("mysql2/promise");
 
 const BATCH = 500;
+const TARGET_DB = "swa_live";
 const swaDir = path.join(os.homedir(), ".swa");
 
 const readEnv = (file) => {
@@ -46,10 +48,9 @@ try {
   fail("could not read staging.env or tidb.env in your .swa folder (see deploy/render/README.md).");
 }
 if (source.DB_NAME !== "swa_staging" || source.DB_USER !== "swa_staging") fail("staging.env must be the swa_staging user and database.");
-for (const key of ["DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD"]) if (!target[key]) fail(`tidb.env is missing ${key}.`);
-const targetName = target.DB_NAME || "test";
-if (/^(localhost|127\.0\.0\.1|::1)$/i.test(target.DB_HOST)) fail("the target is this PC. It must be the TiDB Cloud host.");
-if (targetName === "Services_Web_App" || targetName === "swa_staging") fail("refusing that target database name.");
+for (const key of ["TIDB_HOST", "TIDB_PORT", "TIDB_USER", "TIDB_PASSWORD"]) if (!target[key]) fail(`tidb.env is missing ${key}.`);
+const targetName = TARGET_DB;
+if (/^(localhost|127\.0\.0\.1|::1)$/i.test(target.TIDB_HOST)) fail("the target is this PC. It must be the TiDB Cloud host.");
 
 const session = async (config, name) => {
   const conn = await mysql.createConnection({ ...config, database: name, dateStrings: true });
@@ -63,10 +64,11 @@ const src = await session(
 );
 let dst;
 try {
-  dst = await session(
-    { host: target.DB_HOST, port: Number(target.DB_PORT), user: target.DB_USER, password: target.DB_PASSWORD, ssl: { minVersion: "TLSv1.2", rejectUnauthorized: true } },
-    targetName
-  );
+  const tidb = { host: target.TIDB_HOST, port: Number(target.TIDB_PORT), user: target.TIDB_USER, password: target.TIDB_PASSWORD, ssl: { minVersion: "TLSv1.2", rejectUnauthorized: true } };
+  const admin = await mysql.createConnection(tidb);
+  await admin.query(`CREATE DATABASE IF NOT EXISTS \`${targetName}\` CHARACTER SET utf8mb4`);
+  await admin.end();
+  dst = await session(tidb, targetName);
 } catch (err) {
   await src.end();
   fail(`could not connect to TiDB (${err.code || "error"}). Check tidb.env.`);
