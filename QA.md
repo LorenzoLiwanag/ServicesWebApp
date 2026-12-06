@@ -59,4 +59,5 @@ The known defects are PLAN §1 items 1–9, which map to Phase A and B items. Qu
 
 | ID | Severity | Summary | Found in | Status |
 |---|---|---|---|---|
-| (none yet) | | | | |
+| QA-1 | Medium | Payment proof returned 404 because `res.sendFile` ignores paths under a dot-folder; the site was running from `.claude/worktrees/LIVE1` | LIVE1 | **Closed** 2026-12-06. The site now runs from the main checkout (rechecked 43/43); lasting fix in HOST3 (`sendFile` root option) |
+| QA-2 | Low | `deploy/local-tunnel/README.md` Backups section has backspace characters and lost backslashes, so the commands cannot be pasted | LIVE1 | **Open** on `main`; fixed on the HOST5 branch (`035168d`), closes when HOST5 merges |
