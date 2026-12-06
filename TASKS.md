@@ -77,7 +77,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | ARCH-001 | Review of PLAN v2 | Arthur | none | none (read-only) | **Done** (advisory). Proposals approved (DEC-008) |
 | A10 | Phase A / A10 test harness / Stream 4 | Quentin | Derek (QA) | `s4/A10-test-harness` (worktree removed) | **Merged** `4cbf48e` (QA PASS `facbefd`, Derek). `npm test` on main: 7/7 |
 | A1A5 | Phase A / A1 + A5 / Stream 1 | Victor | Derek (A5 review) | `s1/A1A5-provider-and-role` (worktree deregistered) | **Merged** `c8beeac` (QA PASS `a8f944a`). `npm test` on main: 12/12 |
-| A6A4 | Phase A / A6 + A4 / Stream 1 | Victor | Derek (review) | `s1/A6A4-reset-and-reference` / `.claude/worktrees/A6A4` | **In progress** |
+| A6A4 | Phase A / A6 + A4 / Stream 1 | Victor | Derek (review) | `s1/A6A4-reset-and-reference` / `.claude/worktrees/A6A4` | **In QA** (handoff `d1aa9df`; Derek, then Quentin). Run the duplicate-check query on dev and staging before 014 is applied there |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
 | A3 | Phase A / A3 / Stream 2 | Miles | Derek (security review) | `s2/A3-admin-script` / `.claude/worktrees/A3` | **In QA** (Derek security review, then Quentin) |
 | LIVE1 | DEC-011 / C1 subset / Stream 10 | Miles | Arthur (risk review), Quentin (QA) | `s10/LIVE1-free-test-site` / `.claude/worktrees/LIVE1` | **LIVE** at the tunnel URL (handoff `1621b43`); **In QA** (Quentin). Runs from the LIVE1 worktree without A1A5; redeploy from main after merge |
