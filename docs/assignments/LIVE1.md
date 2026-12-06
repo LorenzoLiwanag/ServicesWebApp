@@ -81,14 +81,36 @@ The known limits are accepted by the user for now: the PC must be on, and the UR
 
 ## Handoff (written by the owner)
 
-- Summary:
+- Summary: The test site is **running** at `https://adware-roland-cattle-math.trycloudflare.com` (admin: `<URL>/admin`). The URL changes whenever the tunnel restarts: read it from `%USERPROFILE%\.swa\live-url.txt`. Admin login (email and password) is in `%USERPROFILE%\.swa\staging-admin.txt`. Restart with `powershell -File deploy\local-tunnel\start-live.ps1`, stop with `stop-live.ps1`; both are described in `deploy/local-tunnel/README.md`. All four of Arthur's must-fix items and both cheap extras (banner, no source maps) are in.
 - Files modified:
+  - `Backend/app.js`: `trust proxy` 1, same-origin CORS rule (other CORS rules unchanged), serves `services-web-app/build` with SPA fallback for non-`/api` GETs, optional `SITE_BANNER` notice bar injected into `index.html`.
+  - `Backend/server.js`: `PORT` from env (default 3000), `HOST` from env (unset keeps old behaviour).
+  - 13 frontend files now use `API_BASE_URL` from the new `services-web-app/src/config/api.js` (`REACT_APP_API_BASE_URL ?? "http://localhost:3000"`); only the base URL changed.
+  - New `deploy/local-tunnel/`: `start-live.ps1`, `stop-live.ps1`, `check-no-seeded-users.mjs`, `README.md`.
+  - Outside the repo: `%USERPROFILE%\.swa\staging.env`, `staging-admin.txt`, `live-url.txt`, `live.pids.json`, `logs\`.
+- Arthur's must-fix items:
+  1. Own port, fail closed: live port is 3100 (the script refuses 3000 and any port already in use). The backend starts first and must answer `/api/health` on `127.0.0.1:3100`; the tunnel opens only after that and after the seeded-account check. Any failure throws before the tunnel starts.
+  2. Loopback only: `netstat` shows `127.0.0.1:3100 LISTENING` and nothing else; nothing listens on 3000.
+  3. Restricted DB user: `swa_staging@localhost` has `ALL PRIVILEGES ON swa_staging.*` only. `staging.env` holds only that user's credentials, never the dev ones. `start-live.ps1` refuses unless `DB_NAME` and `DB_USER` are both exactly `swa_staging` (and `NODE_ENV=production`, `EMAIL_DEV_MODE=true`). Backend is started with `node --env-file=staging.env`, so a `Backend\.env` cannot override it.
+  4. No seeded accounts: `npm run seed` and the old seeder were never run. Before the tunnel opens, `check-no-seeded-users.mjs` fails the start if any of the six known seeded emails exists. (I check the known list rather than "only one user", so a restart still works after testers register.) At first start `users` held exactly the A3 admin.
+  5. Build contains no `gcash-qr.png`, no 11-digit mobile number, and no source maps. Payee shows `TEST SITE - DO NOT PAY` / `NOT A REAL NUMBER`.
 - Tests performed, with the exact commands and results:
+  - Smoke test through the public URL: a Node script (`fetch`, in my scratchpad, not committed) run against `live-url.txt`. **All 25 steps PASS**: home page loads and shows the TEST SITE banner; `/admin` loads; `/api/health` 200; unknown `/api/*` is 404 JSON; register client (201) and provider (201); a pending client cannot log in; admin logs in with role `admin`; admin sees both pending users and approves both; admin creates a category (201); provider logs in, saves profile, saves test payout details, creates a service (201); admin approves the service; client logs in, finds the service in browse, books it (201); provider accepts (200); client uploads a test proof (201); admin sees the deposit to verify; a foreign `Origin` is rejected (500, existing CORS error behaviour). The smoke accounts use random passwords, so no known-password accounts exist.
+  - `node Backend/src/utils/money.js` → `money.js: all checks passed`.
+  - `cd services-web-app && npm run build` → succeeded (also via `start-live.ps1`). A `CI=true` build fails on an existing `react-hooks/exhaustive-deps` warning in `ProviderServicesWidget.jsx`, which I did not touch.
+  - `git grep -n -i -E "jwt_secret=|password=" -- . ":!*.md" ":!Backend/.env.example"` → no output.
+  - A3's `create-admin.js` was used for the staging admin (created, id 1, approved) and that admin logged in through the public URL: first real-database check of A3.
 - Outstanding issues:
-- Decisions requiring approval (architecture or business):
-- New dependencies:
-- Commits and branch:
-- Recommended next steps:
+  - **Acceptance 1 (a phone on mobile data) is not done by me.** I can only reach the URL from this PC. Please have the user (or Quentin) open the URL from a phone.
+  - **Acceptance 4 not exercised:** I did not run `npm start` in both folders, because the dev backend would connect to the dev database. The change keeps the default `http://localhost:3000` when `REACT_APP_API_BASE_URL` is unset. Quentin or Sofia can confirm.
+  - `FRONTEND_URL` is not set (the backend must start before the tunnel URL exists). Emails are not sent anyway (`EMAIL_DEV_MODE=true`), but password-reset links in the backend log point to `localhost:3001`.
+  - The database user, database and credentials were created through the app's own `Backend\.env` loader (the dev credentials), which ran `CREATE DATABASE`, `CREATE USER` and `GRANT` only. I never read or printed that file. The dev database `Services_Web_App` was not touched.
+  - Smoke-test data (3 users, 1 category, 1 service, 1 booking with a proof) is left in `swa_staging`; it is disposable.
+  - The site depends on this PC being on and awake; the three processes run detached (via `Win32_Process.Create`) so they outlive the agent session, but I have not tested a reboot.
+- Decisions requiring approval (architecture or business): none. Proposed (not blocking): after merge, run the site from the main checkout (`C:\Users\liwan\source\repos\ServicesWebApp`) rather than this worktree, because removing the worktree would kill it. `start-live.ps1` finds its repo from its own location, so run it from there (it does `npm ci` and the build itself).
+- New dependencies: none in the repo. `cloudflared` installed on this PC with `winget install --id Cloudflare.cloudflared`.
+- Commits and branch: `86db1f2`, `d796751` and the handoff commit on `s10/LIVE1-free-test-site`. Not pushed.
+- Recommended next steps: Quentin verifies from a phone and re-runs the smoke script. Adrian merges, then restarts the site from `main`. The merge needs A3's `create-admin.js` on `main` for the README's step 4 to work. Longer term: a stable free host (the URL changes on every restart) and the B9 fetch wrapper.
 
 ---
 
