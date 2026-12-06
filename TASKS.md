@@ -86,7 +86,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | HOST2 | TiDB query fixes T3–T5 / Stream 1 | Victor | Derek | `s1/HOST2-tidb-queries` / `.claude/worktrees/HOST2` | **In QA** (handoff `74f7113`; Derek, then Quentin) |
 | HOST3 | Proofs in DB, migration 016 | Victor | Derek | `s1/HOST3-proofs-in-db` (created after HOST2 merges) | **Brief** (queued) |
 | HOST4 | Split ALTERs in 004–006 (DEC-013) | Derek | Quentin | `s3/HOST4-split-alters` / `.claude/worktrees/HOST4` | **In QA** (handoff `87dec11`) |
-| HOST5 | Render config, data copy, user guide | Miles | Arthur, Quentin | `s10/HOST5-render-config` (from LIVE1) / `.claude/worktrees/HOST5` | **In progress** |
+| HOST5 | Render config, data copy, user guide | Miles | Arthur, Quentin | `s10/HOST5-render-config` (from LIVE1) / `.claude/worktrees/HOST5` | **In review** (handoff `4909be0`; Arthur, then Quentin) |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
 | A3 | Phase A / A3 / Stream 2 | Miles | Derek (security review) | `s2/A3-admin-script` / `.claude/worktrees/A3` | **In QA** (Derek security review, then Quentin) |
 | LIVE1 | DEC-011 / C1 subset / Stream 10 | Miles | Arthur (risk review), Quentin (QA) | `s10/LIVE1-free-test-site` / `.claude/worktrees/LIVE1` | **LIVE** at the tunnel URL (handoff `1621b43`); **In QA** (Quentin). Runs from the LIVE1 worktree without A1A5; redeploy from main after merge |
