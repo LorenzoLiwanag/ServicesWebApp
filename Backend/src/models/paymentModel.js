@@ -33,22 +33,21 @@ export const submitDeposit = async ({ bookingId, clientId, reference, gcashNumbe
     }
     if (row.deposit_overdue) throw httpError(400, "The deposit deadline has passed.");
 
-    const [reused] = await conn.execute(
-      `SELECT id FROM booking_payment
-       WHERE kind = 'deposit' AND status IN ('submitted', 'verified') AND gcash_reference = ?
-       LIMIT 1`,
-      [reference]
-    );
-    if (reused.length > 0) {
-      throw httpError(400, "This GCash reference number was already used for another booking.");
+    // Migration 014's unique index on live_deposit_reference is the guard: a
+    // reference can back only one submitted or verified deposit (A4).
+    try {
+      await conn.execute(
+        `INSERT INTO booking_payment
+           (booking_request_id, kind, status, amount, gcash_reference, gcash_number, proof_path, created_by)
+         VALUES (?, 'deposit', 'submitted', ?, ?, ?, ?, ?)`,
+        [bookingId, row.deposit_amount, reference, gcashNumber, proofPath, clientId]
+      );
+    } catch (err) {
+      if (err.code === "ER_DUP_ENTRY" && err.sqlMessage?.includes("uq_booking_payment_live_deposit_reference")) {
+        throw httpError(400, "This GCash reference number was already used for another booking.");
+      }
+      throw err;
     }
-
-    await conn.execute(
-      `INSERT INTO booking_payment
-         (booking_request_id, kind, status, amount, gcash_reference, gcash_number, proof_path, created_by)
-       VALUES (?, 'deposit', 'submitted', ?, ?, ?, ?, ?)`,
-      [bookingId, row.deposit_amount, reference, gcashNumber, proofPath, clientId]
-    );
   });
 
 export const getDepositProof = async (paymentId) => {

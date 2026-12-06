@@ -162,6 +162,19 @@ export const sendAccountRejectedEmail = async ({ to, firstName, reason }) => {
   });
 };
 
+// Exported so a test can check the escaping without sending mail (A6).
+export const passwordResetEmailHtml = ({ firstName, resetLink }) => `
+<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#333">
+  <h2 style="color:#2563eb">Works For You</h2>
+  <p>Hi ${escapeHtml(firstName)},</p>
+  <p>We received a request to reset your password. Click the button below to choose a new password.</p>
+  <p><a href="${resetLink}" style="background:#2563eb;color:#fff;padding:12px 24px;text-decoration:none;border-radius:4px;display:inline-block">Reset Password</a></p>
+  <p style="font-size:13px;color:#666">Or copy and paste this link into your browser:<br><a href="${resetLink}">${resetLink}</a></p>
+  <p style="font-size:13px;color:#666">This link will expire in <strong>15 minutes</strong>.</p>
+  <p style="font-size:13px;color:#666">If you did not request this password reset, you can safely ignore this email.</p>
+  <p>Thank you,<br>Works For You</p>
+</div>`.trim();
+
 export const sendPasswordResetEmail = async ({ to, firstName, resetLink }) => {
   const text = [
     `Hi ${firstName},`,
@@ -179,22 +192,10 @@ export const sendPasswordResetEmail = async ({ to, firstName, resetLink }) => {
     "Works For You",
   ].join("\n");
 
-  const html = `
-<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#333">
-  <h2 style="color:#2563eb">Works For You</h2>
-  <p>Hi ${firstName},</p>
-  <p>We received a request to reset your password. Click the button below to choose a new password.</p>
-  <p><a href="${resetLink}" style="background:#2563eb;color:#fff;padding:12px 24px;text-decoration:none;border-radius:4px;display:inline-block">Reset Password</a></p>
-  <p style="font-size:13px;color:#666">Or copy and paste this link into your browser:<br><a href="${resetLink}">${resetLink}</a></p>
-  <p style="font-size:13px;color:#666">This link will expire in <strong>15 minutes</strong>.</p>
-  <p style="font-size:13px;color:#666">If you did not request this password reset, you can safely ignore this email.</p>
-  <p>Thank you,<br>Works For You</p>
-</div>`.trim();
-
   await sendEmail({
     to,
     subject: "Reset your Works For You password",
-    html,
+    html: passwordResetEmailHtml({ firstName, resetLink }),
     text,
   });
 };
