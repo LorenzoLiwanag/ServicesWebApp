@@ -78,9 +78,9 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 |---|---|---|---|---|---|
 | ARCH-001 | Review of PLAN v2 | Arthur | none | none (read-only) | **Done** (advisory). Proposals approved (DEC-008) |
 | A10 | Phase A / A10 test harness / Stream 4 | Quentin | Derek (QA) | `s4/A10-test-harness` (worktree removed) | **Merged** `4cbf48e` (QA PASS `facbefd`, Derek). `npm test` on main: 7/7 |
-| A1A5 | Phase A / A1 + A5 / Stream 1 | Victor | Derek (reviews A5) | `s1/A1A5-provider-and-role` / `.claude/worktrees/A1A5` | **In progress**. Tests wait for A10 |
+| A1A5 | Phase A / A1 + A5 / Stream 1 | Victor | Derek (reviews A5) | `s1/A1A5-provider-and-role` / `.claude/worktrees/A1A5` | **In progress**. A10 on main: rebase, add tests |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
-| A3 | Phase A / A3 / Stream 2 | Miles | Derek (security review) | `s2/A3-admin-script` / `.claude/worktrees/A3` | **In progress**. Test waits for A10 |
+| A3 | Phase A / A3 / Stream 2 | Miles | Derek (security review) | `s2/A3-admin-script` / `.claude/worktrees/A3` | **In progress**. A10 on main; test after LIVE1 |
 | LIVE1 | DEC-011 / C1 subset / Stream 10 | Miles | Arthur (risk review), Quentin (QA) | `s10/LIVE1-free-test-site` / `.claude/worktrees/LIVE1` | **In progress**. **Top priority.** Miles commits A3's script first, then LIVE1 |
 
 Assignment statuses move through: `brief` → `in progress` → `handoff` → `in QA` → `QA fail` or `QA pass` → `merged`. An assignment can also be `blocked`.
