@@ -22,7 +22,6 @@ export const requireAuth = async (req, res, next) => {
   }
 
   req.userId = Number(decoded.userId);
-  req.userRole = decoded.role ?? "client";
 
   // Revalidate the account on every request — a pre-issued token must not keep
   // working after the user is deleted, rejected, deactivated, or rotates their
@@ -31,6 +30,10 @@ export const requireAuth = async (req, res, next) => {
   if (!user) {
     return res.status(401).json({ message: "Account no longer exists. Please log in again." });
   }
+
+  // Role comes from the database, never the token, so a role change applies to
+  // tokens that were issued before it.
+  req.userRole = user.role ?? "client";
 
   // Reject tokens issued before a password change.
   if (user.password_changed_at) {
