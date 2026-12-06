@@ -57,7 +57,7 @@ The migrations on `main` are `001`–`013` (latest: `013_payment_system.sql`). *
 | No. | Reserved for | Assignment | Status |
 |---|---|---|---|
 | 014 | A4: generated live-reference column and unique index | A6A4 | **On main** |
-| 016 | Proofs in the DB: `booking_payment.proof_data MEDIUMBLOB` (HOST-1 §3), if P-008 is approved | HOST3 | Reserved |
+| 016 | Proofs in the DB: `booking_payment.proof_data MEDIUMBLOB` | HOST3 | **On main** |
 | 015 | A2: nullable `booking_request.penalty_amount` (ARCH-001 F3) | Stream 1, the A2 assignment | Reserved |
 
 Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `review` table), and the B migration for hold-resolution columns and the RESTRICT conversion (ARCH-001 F13, F15).
@@ -78,10 +78,10 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | A6A4 | Phase A / A6 + A4 / Stream 1 | Victor | Derek | `s1/A6A4-reset-and-reference` | **Merged** (QA PASS). Migration 014 is not yet applied to `swa_staging`: back up, run Derek's duplicate query, then migrate before the next local restart |
 | HOST-1 | Free-hosting design | Arthur | none | none (read-only) | **Done** (advisory). Render free + TiDB Starter; P-008 awaits the user |
 | HOST2 | TiDB query fixes T3–T5 / Stream 1 | Victor | Derek | `s1/HOST2-tidb-queries` | **Merged** (QA PASS `4215b31`). The real-TiDB run is HOST-1 item 7 |
-| HOST3 | Proofs in DB, migration 016 | Victor | Derek | `s1/HOST3-proofs-in-db` / `.claude/worktrees/HOST3` | **Ready for QA** (rebased on main, head `6b82f70`; Derek PASS) |
+| HOST3 | Proofs in DB, migration 016 | Victor | Derek | `s1/HOST3-proofs-in-db` | **Merged** (QA PASS `dee7edd`). The 5 MB row on TiDB is checked in HOST6 |
 | HOST4 | Split ALTERs in 004–006 (DEC-013) | Derek | Quentin | `s3/HOST4-split-alters` | **Merged** (QA PASS `069f514`). Start TiDB Cloud from an empty database |
 | HOST5 | Render config, data copy, user guide | Miles | Arthur, Quentin | `s10/HOST5-render-config` (from LIVE1) / `.claude/worktrees/HOST5` | **Ready for QA** (`8bafe00`; Arthur's must-fixes done) |
-| HOST6 | Suite on real TiDB Cloud (HOST-1 item 7) | Quentin | Derek | `s4/HOST6-tidb-run` (created after HOST3 merges) | **Brief** (queued) |
+| HOST6 | Suite on real TiDB Cloud (HOST-1 item 7) | Quentin | Derek | `s4/HOST6-tidb-run` / `.claude/worktrees/HOST6` | **Queued** after the HOST5 QA |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
 | A3 | Phase A / A3 / Stream 2 | Miles | Derek (security) | `s2/A3-admin-script` | **Merged** `edc40e1` (QA PASS). `npm test` on main: 16/16. C8 note: run `create-admin` with `NODE_ENV=production` |
 | LIVE1 | DEC-011 / C1 subset / Stream 10 | Miles | Arthur, Quentin | `s10/LIVE1-free-test-site` / (the site now runs from the main checkout) | **Merged** `9d0e44d` (QA PASS `88cff45`). QA-1 fixed (restart from main, confirmed by Miles; lasting fix in HOST3), QA-2 (README backslashes: fixed in HOST5). Phone check: **passed** (the user, 2026-12-06, mobile data) |
@@ -107,6 +107,7 @@ In Phase B, Stream 7 (Reviews) and Stream 4 can start in parallel once Stream 1 
 |---|---|---|---|
 | `.claude/worktrees/kind-almeida-e91d14` | `claude/kind-almeida-e91d14` | (older) | Has uncommitted work. **Do not touch** |
 | `.claude/worktrees/HOST5` | `s10/HOST5-render-config` | Miles | branched from LIVE1 |
+| `.claude/worktrees/HOST6` | `s4/HOST6-tidb-run` | Quentin | |
 | `.claude/worktrees/LIVE1` | `s10/LIVE1-free-test-site` | Miles | |
 
 ## 9. Follow-ups logged (not scheduled)
