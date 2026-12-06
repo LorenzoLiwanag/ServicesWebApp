@@ -66,8 +66,36 @@
 
 ### Supporting review: Derek
 
+Reviewed at `349f03f` (2026-12-06). On Adrian's instruction I ran **local MySQL only**; I did not rerun anything on the TiDB cluster (quota). The cluster results below are Quentin's evidence.
+
+- **The one-line change in `host5-config.test.js` is acceptable. Keep it.** The skip fires only when `process.env.DB_SSL === "true"`, and the harness now *always* sets `DB_SSL` from the login file (`buildTestEnv`). So a stray `DB_SSL=true` in the shell cannot switch the check off on a local run. Verified: `DB_SSL=true npm test` locally → that test still runs its live-pool assertion and passes (`✔ HOST5: DB_SSL is off by default and the live pool has no TLS`).
+  - The default-off logic stays covered by the pure assertions `dbSslOption({})` and `dbSslOption({ DB_SSL: "false" })`, and "TLS on" by the next HOST5 test.
+  - Optional, not required: on a TLS run, assert the opposite (`else assert.ok(db.pool.config.connectionConfig.ssl)`) instead of skipping.
+- **The harness change is safe.**
+  - **`--login-file` as an argument, not an env var, is the right fix for the nested-harness trap.** `guard.test.js` starts `node test/run.js` with no arguments, so a nested run always falls back to the default file. A missing value fails closed (`--login-file needs a path.`).
+  - **The guards are untouched.** The `_test` name check runs before any login file is read (`swa_live` refused, exit 1). `helpers.js` still checks `SELECT DATABASE()`.
+  - **TLS is verified, not just encrypted:** `rejectUnauthorized` and `verifyIdentity`, TLS 1.2+.
+  - **No credential leak on the error path.** Probe: a TLS login file pointing at a dead port, with a random password → `Could not recreate swa_probe_test: ECONNREFUSED`, and the password appears 0 times in the output.
+- **No cluster host in the repository.** `git grep -i -E "tidbcloud|gateway[0-9]*\."` over the branch finds only the sign-up link in `deploy/render/README.md` and doc URLs in `HOST-1.md`. Untracked files: 0 matches.
+- **Recommendation for HOST7 (my area): use a restricted TiDB user for test runs.** On the cluster, the `_test` regex is currently the only thing protecting `swa_live`, because the `tidb.env` user can drop any database. Locally, the MySQL `swa_test` account adds a server-side wall (`swa\_%\_test` grants only). The same is possible on TiDB: `CREATE USER '<prefix>.swa_test' …; GRANT ALL ON \`swa\_%\_test\`.* TO …`, with the cluster's user prefix. That is a user action, because it needs the cluster's root login. I can write the exact statements when HOST7 starts.
+- **Quentin's mistake (the extra nested run on the cluster) was found, cleaned up, reported and guarded by a test.** It cost request units only; no data was involved.
+
 ---
 
-## QA verdict: PENDING
-
-Derek writes the verdict, because the owner is Quentin.
+## QA verdict: PASS
+- Reviewer: Derek, 2026-12-06, branch `s4/HOST6-tidb-run` @ `349f03f` (one docs commit behind `main`, no conflict)
+- Commands run (local MySQL only), with results:
+  - `TEST_DB_NAME=swa_host6_derek_test npm test` → `swa_host6_derek_test: recreated, 15 migrations applied`, `ℹ tests 37 / pass 37 / fail 0`
+  - `TEST_DB_NAME=swa_host6_derek_test npm test -- --login-file=%USERPROFILE%\.swa\test-db.env` (the argument path, with the local login) → `15 migrations applied`, `ℹ tests 37 / pass 37 / fail 0`, including the guard test's nested "login file missing" harness and the five new `testEnv.test.js` tests
+  - `DB_SSL=true TEST_DB_NAME=swa_host6_derek_test npm test` → `ℹ tests 37 / pass 37 / fail 0`; the HOST5 live-pool assertion still ran
+  - `TEST_DB_NAME=swa_live node test/run.js --login-file=<fake>` → `Refusing to run: database name "swa_live" must end in "_test"…`, exit 1, login file not read
+  - A fake TLS login file on dead port 1 → `Could not recreate swa_probe_test: ECONNREFUSED`, password in output: 0
+  - `node test/run.js --login-file` → `--login-file needs a path.`
+  - `node src/utils/money.js` → `money.js: all checks passed`
+- Acceptance criteria:
+  1. Green twice on TiDB Cloud and still green on local MySQL: **met**. TiDB: Quentin's two runs (`15 migrations applied`, 37/37, 24.9 s and 23.5 s), not rerun by me on Adrian's instruction. Local MySQL: verified above (37/37).
+  2. The 5 MB proof works: **met** on Quentin's cluster evidence (HOST3's 5,242,880-byte round trip passed in both cluster runs). Locally the same test passes in my runs.
+  3. No credentials in the output or the repository: **met**. The repository grep found no cluster host, the dead-port probe leaked no password, and Quentin's search of his run outputs found 0 matches.
+  4. The test database is dropped afterwards: **met** on Quentin's evidence (the cluster lists only system schemas and `test`). Not re-checked, to avoid touching the cluster.
+- Defects: none. The `host5-config.test.js` line is outside TASKS.md §5's lock for this assignment; I confirm it as acceptable (above), so Adrian can record the exception.
+- Regressions checked: the money self-check passes, and the full local suite passes (37/37, including all earlier A1–A6, A3, HOST2, HOST3 and HOST5 tests). There are no application or migration changes on this branch.
