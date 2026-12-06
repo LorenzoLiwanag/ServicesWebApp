@@ -21,7 +21,8 @@ const startServer = async () => {
     await database.query("SELECT 1");
     console.log("Database connected successfully");
 
-    app.listen(PORT, () => {
+    // HOST=127.0.0.1 keeps the tunnelled site off the LAN; unset keeps the old behaviour.
+    app.listen(PORT, process.env.HOST || undefined, () => {
       console.log(`Server is running on port ${PORT}`);
     });
 

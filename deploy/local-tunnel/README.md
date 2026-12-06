@@ -25,20 +25,30 @@ running after you close the terminal or the agent session.
 ## One-time setup
 
 1. `winget install --id Cloudflare.cloudflared`
-2. MySQL 8 running locally. Create database `swa_staging` and run `npm run migrate` in `Backend\` with
-   `DB_NAME=swa_staging` set. Never use the dev database `Services_Web_App`.
+2. MySQL 8 running locally. Create database `swa_staging` and a MySQL user `swa_staging`@`localhost` with
+   privileges on `swa_staging` only, then run `npm run migrate` in `Backend\` with the staging env loaded.
+   Never use the dev database `Services_Web_App` or its credentials.
 3. Create `%USERPROFILE%\.swa\staging.env` (outside the repo, never commit it):
    ```
    DB_HOST=localhost
    DB_PORT=3306
-   DB_USER=...
+   DB_USER=swa_staging
    DB_PASSWORD=...
    DB_NAME=swa_staging
    JWT_SECRET=<48+ random characters, not the dev secret>
    NODE_ENV=production
    EMAIL_DEV_MODE=true
+   SITE_BANNER=TEST SITE: data may be wiped, use a throwaway password
    ```
-4. Create the admin (see `Backend\scripts\create-admin.js`, A3) with `DB_NAME=swa_staging`.
+   `start-live.ps1` refuses to run unless `DB_NAME` and `DB_USER` are both `swa_staging`.
+4. Create the admin with `Backend\scripts\create-admin.js` (A3), with the staging env loaded.
+   Never run `npm run seed`: its passwords are in git history. The start script refuses to open the
+   tunnel if any seeded account exists.
+
+## Safety
+
+- The backend listens on 127.0.0.1 only, on its own port (3100), never 3000 (the dev backend).
+- The tunnel opens only after that backend answers its health check and the seeded-account check passes.
 
 ## How it works
 
