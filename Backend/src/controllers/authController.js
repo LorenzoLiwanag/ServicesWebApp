@@ -12,8 +12,7 @@ import {
 } from "../models/userModel.js";
 import {
   createPasswordResetToken,
-  findPasswordResetToken,
-  markPasswordResetTokenUsed,
+  consumeResetTokenAndSetPassword,
 } from "../models/passwordResetTokenModel.js";
 import {
   sendSignupConfirmationEmail,
@@ -264,15 +263,11 @@ export const resetPassword = async (req, res) => {
     }
 
     const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
-    const record = await findPasswordResetToken(tokenHash);
+    const newHash = await bcrypt.hash(newPassword, 10);
 
-    if (!record || record.used_at || new Date(record.expires_at) < new Date()) {
+    if (!(await consumeResetTokenAndSetPassword(tokenHash, newHash))) {
       return res.status(400).json({ message: "Invalid or expired reset link." });
     }
-
-    const newHash = await bcrypt.hash(newPassword, 10);
-    await updateUserPasswordById(record.user_id, newHash);
-    await markPasswordResetTokenUsed(record.id);
 
     res.status(200).json({ message: "Password reset successful. You can now log in with your new password." });
   } catch (err) {
