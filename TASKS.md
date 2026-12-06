@@ -2,7 +2,7 @@
 
 Adrian is the only editor. The phase scope comes from `PLAN.md` §5 and the streams from §8. This file only tracks status, so it does not repeat them.
 
-Last updated: 2026-12-06 (Adrian). ARCH-001 is in progress. No engineering work has started.
+Last updated: 2026-12-06 (Adrian). ARCH-001 is done. No engineering work has started.
 
 ## 1. Phase gates
 
@@ -75,7 +75,7 @@ A2 probably needs no migration, because `booking_payment.kind` already includes 
 
 | ID | Phase / item / stream | Owner | Support | Branch / worktree | Status |
 |---|---|---|---|---|---|
-| ARCH-001 | Review of PLAN v2 | Arthur | none | none (read-only) | **In progress** (user go 2026-12-06, DEC-007) |
+| ARCH-001 | Review of PLAN v2 | Arthur | none | none (read-only) | **Done** (advisory; handoff 2026-12-06). Verdict: proceed with changes. P-003 to P-006 await the user |
 
 Assignment statuses move through: `brief` → `in progress` → `handoff` → `in QA` → `QA fail` or `QA pass` → `merged`. An assignment can also be `blocked`.
 
