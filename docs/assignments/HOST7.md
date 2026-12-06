@@ -35,10 +35,38 @@
 
 ## Handoff (written by the owner)
 
-- Summary:
-- Tests performed:
-- Outstanding issues:
+- **Step 3 done (data moved to TiDB, counts only):**
+  - `prepare-tidb.mjs`: `swa_live` created, migrations 001–014 and 016 applied (no 015 exists).
+  - `copy-staging-to-tidb.mjs --proofs <main uploads/payment-proofs>`: all rows added, none skipped, none failed. Rows now in TiDB (source = target): users 19, service_category 8, provider_profile 6, provider_service 6, booking_request 5, booking_payment 4, notification 47; contact_inquiry, conversation, message, password_reset_tokens 0.
+  - Proofs: 4 copied into `proof_data`, 0 already there, 0 not found.
+  - No secret, email or proof path printed. `swa_staging` was only read.
+- Summary (interim, steps 1 and 2 done; step 4 not started):
+  - **Step 1, guide:** `deploy/render/README.md` Part 1 now says the TiDB database and `tidb.env` are already done and to skip it (never regenerate the TiDB password; keep `tidb.env`); the intro now says two sign-ups. Commit `d7a1019` on `s10/HOST7-go-live`. No control characters in `deploy/`, `render.yaml` or `docs/assignments/`.
+  - **Step 2, local site on current main:**
+    - Backup of `swa_staging` first (`backup-staging.ps1`, 37 KB, last of the 14 kept).
+    - Derek's duplicate check (with `IS NOT NULL`), read-only as the `swa_staging` user: **0 duplicate live references** among 4 payments; last applied migration was 013.
+    - `node Database/migrate.js` as the `swa_staging` user from the main checkout: **014 and 016 applied** (no 015 exists on main), everything else skipped.
+    - Restarted the local tunnel site from the main checkout. New URL: `https://economies-various-jail-revised.trycloudflare.com` (admin at `/admin`; the current URL is always in `%USERPROFILE%\.swa\live-url.txt`).
+    - Checked through the public URL: `/`, `/admin`, `/api/health` all 200; admin login 200; admin opens all 4 existing proofs (HTTP 200, `image/png`) through the disk fallback. `swa_staging` now holds 19 users (QA's test accounts included; nothing was removed).
+    - Did not run the new-proof-upload path (proofs into the database) myself: the smoke script reuses a fixed GCash reference that is now a duplicate. Quentin's checks cover it.
+  - One thing that went wrong and why: my first `npm ci` in the main `Backend` failed with EPERM because the running site had `bcrypt.node` locked, and it left `node_modules` incomplete until I stopped the site and ran it again. Rule for next time: stop the site before `npm ci` in the checkout it runs from. No data was affected.
+- Tests performed: see Summary.
+- Outstanding issues: Steps 3 (`prepare-tidb.mjs`, then `copy-staging-to-tidb.mjs --proofs <main uploads/payment-proofs>`) and 4 (Render smoke test, `TRUST_PROXY`, UptimeRobot) are waiting for Adrian's go and the user's Render deploy. Note for step 3: the copy only fills `proof_data` for proofs found in that folder; proofs 3 and 4 were created by QA on the old disk path and are in the same folder in main.
 
 ---
 
-## QA verdict: PENDING
+## QA verdict: PASS (interim: build fix; full HOST7 verdict after deploy)
+
+- **Reviewer / date:** Quentin, 2026-12-06. Fast check, as Adrian asked: no probes, no deploy.
+- **Branch @ commit:** `s10/HOST7-go-live` @ `c43c775`, compared with `main` (merge base `4433e33`).
+
+| Check | Result |
+|---|---|
+| Nothing else changed | `git diff main...s10/HOST7-go-live --name-only`: exactly `render.yaml`, `deploy/render/README.md` and `docs/assignments/HOST7.md`. No code, no migrations, no tests. The README change is wording only: Part 1 (TiDB) is replaced by "already done, skip", and the intro says two sign-ups, about 20 minutes. |
+| `buildCommand` is a single line | Parsed the YAML (js-yaml): the folded `>-` scalar gives **0 newline characters**, 282 characters, six parts joined by ` && `: `cd Backend && npm ci --omit=dev && cd ../services-web-app && npm ci --include=dev && printf '…' > .env.production.local && CI=false npm run build`. The `\n` inside the `printf` string stay literal, as intended. Dropping `set -e` is safe, because `&&` stops at the first failure. |
+| Valid against Render's schema | Render's own JSON Schema (2020-12), Ajv 8: **valid**. Control with `region: mars`: rejected, so the check can fail. |
+| Runs on a clean `git archive` | `git archive s10/HOST7-go-live` extracted to an empty folder, then the parsed command run in `bash` from its root: **exit 0** in 34 s. Backend `npm ci --omit=dev` added 106 packages, frontend `npm ci --include=dev` added 1,321, and the build says "Compiled with warnings. The build folder is ready to be deployed." `build/index.html` exists, 0 source maps, the bundle contains `TEST SITE - DO NOT PAY`, and `.env.production.local` has the four expected lines. |
+
+**Defects:** none.
+
+**Not covered (that is the full verdict after the deploy):** Render's own build and start commands and its Node version; the start command, `TRUST_PROXY`, the Render URL smoke test and UptimeRobot (HOST7 steps 3 and 4); the data copy to TiDB. My local run used Node 24, and the Blueprint pins `NODE_VERSION=22` (Arthur: either is fine).
