@@ -25,9 +25,17 @@ export const assertTestDbName = (name) => {
 export const dbNameFor = (worktreeDir) =>
   `swa_${path.basename(worktreeDir).toLowerCase().replace(/[^a-z0-9]+/g, "_")}_test`;
 
-export const credentialsPath = () => path.join(os.homedir(), ".swa", "test-db.env");
+// TEST_DB_ENV_FILE points the harness at another login file (for example one for a TLS-only cloud
+// cluster). Unset, the default is unchanged.
+export const credentialsPath = (env = process.env) =>
+  env.TEST_DB_ENV_FILE || path.join(os.homedir(), ".swa", "test-db.env");
 
-// Reads the four TEST_DB_* keys. Never prints values, and never touches Backend/.env.
+// TLS options for a connection that needs them (TEST_DB_SSL=true): chain AND host name verified.
+export const sslOptionFor = (creds) =>
+  creds.ssl ? { minVersion: "TLSv1.2", rejectUnauthorized: true, verifyIdentity: true } : undefined;
+
+// Reads the TEST_DB_* keys (TEST_DB_PORT and TEST_DB_SSL are optional). Never prints values, and never
+// touches Backend/.env.
 export const readCredentials = (file = credentialsPath()) => {
   if (!fs.existsSync(file)) {
     throw new Error(
@@ -54,6 +62,7 @@ export const readCredentials = (file = credentialsPath()) => {
     port: Number(values.TEST_DB_PORT || 3306),
     user: values.TEST_DB_USER,
     password: values.TEST_DB_PASSWORD,
+    ssl: values.TEST_DB_SSL === "true",
   };
 };
 
@@ -67,6 +76,8 @@ export const buildTestEnv = (creds, dbName) => ({
   DB_USER: creds.user,
   DB_PASSWORD: creds.password,
   DB_NAME: assertTestDbName(dbName),
+  // Always set, so a DB_SSL left in the caller's environment cannot change the connection.
+  DB_SSL: creds.ssl ? "true" : "false",
   JWT_SECRET: "test-only-jwt-secret",
   PLATFORM_FEE_RATE: "0.10",
   CANCEL_FEE_RATE: "0.05",
