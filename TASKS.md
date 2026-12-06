@@ -56,7 +56,7 @@ The migrations on `main` are `001`–`013` (latest: `013_payment_system.sql`). *
 
 | No. | Reserved for | Assignment | Status |
 |---|---|---|---|
-| 014 | A4: generated live-reference column and unique index | A6A4 | Reserved |
+| 014 | A4: generated live-reference column and unique index | A6A4 | **On main** |
 | 016 | Proofs in the DB: `booking_payment.proof_data MEDIUMBLOB` (HOST-1 §3), if P-008 is approved | HOST3 | Reserved |
 | 015 | A2: nullable `booking_request.penalty_amount` (ARCH-001 F3) | Stream 1, the A2 assignment | Reserved |
 
@@ -66,7 +66,6 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 
 | File or path | Locked by | Since |
 |---|---|---|
-| `emailService.js` (`sendPasswordResetEmail`), `authController.js` (reset handler) and its token model or service, `paymentModel.js` (`submitDeposit`), migration `014_*.sql`, `Backend/test/a6*` and `a4*` | A6A4 | 2026-12-06 |
 | `bookingModel.js` (`BOOKING_SELECT`, `loadBooking`), `messageModel.js` (`getConversationsForUser`), `Backend/test/host2*` | HOST2 | 2026-12-06 |
 | `migrations/004_*`, `005_*`, `006_*`, `ARCHITECTURE.md` (one line) | HOST4 | 2026-12-06 |
 | `Database.js` (SSL option), `render.yaml`, `deploy/render/**`, `app.js` (`trust proxy` only, on top of LIVE1) | HOST5 | 2026-12-06 |
@@ -78,7 +77,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | ARCH-001 | Review of PLAN v2 | Arthur | none | none (read-only) | **Done** (advisory). Proposals approved (DEC-008) |
 | A10 | Phase A / A10 test harness / Stream 4 | Quentin | Derek (QA) | `s4/A10-test-harness` (worktree removed) | **Merged** `4cbf48e` (QA PASS `facbefd`, Derek). `npm test` on main: 7/7 |
 | A1A5 | Phase A / A1 + A5 / Stream 1 | Victor | Derek (A5 review) | `s1/A1A5-provider-and-role` (worktree deregistered) | **Merged** `c8beeac` (QA PASS `a8f944a`). `npm test` on main: 12/12 |
-| A6A4 | Phase A / A6 + A4 / Stream 1 | Victor | Derek (review) | `s1/A6A4-reset-and-reference` / `.claude/worktrees/A6A4` | **In QA** (handoff `d1aa9df`; Derek PASS `f4f07d5`, Quentin next). Run the duplicate-check query on dev and staging before 014 is applied there |
+| A6A4 | Phase A / A6 + A4 / Stream 1 | Victor | Derek | `s1/A6A4-reset-and-reference` | **Merged** (QA PASS). Migration 014 is not yet applied to `swa_staging`: back up, run Derek's duplicate query, then migrate before the next local restart |
 | HOST-1 | Free-hosting design | Arthur | none | none (read-only) | **Done** (advisory). Render free + TiDB Starter; P-008 awaits the user |
 | HOST2 | TiDB query fixes T3–T5 / Stream 1 | Victor | Derek | `s1/HOST2-tidb-queries` / `.claude/worktrees/HOST2` | **In QA** (handoff `74f7113`; Derek, then Quentin) |
 | HOST3 | Proofs in DB, migration 016 | Victor | Derek | `s1/HOST3-proofs-in-db` / `.claude/worktrees/HOST3` | **In review** (Derek, then Quentin; rebase after A6A4 and HOST2) |
@@ -108,13 +107,14 @@ In Phase B, Stream 7 (Reviews) and Stream 4 can start in parallel once Stream 1 
 | Worktree | Branch | Owner | Note |
 |---|---|---|---|
 | `.claude/worktrees/kind-almeida-e91d14` | `claude/kind-almeida-e91d14` | (older) | Has uncommitted work. **Do not touch** |
-| `.claude/worktrees/A6A4` | `s1/A6A4-reset-and-reference` | Victor | |
 | `.claude/worktrees/HOST2` | `s1/HOST2-tidb-queries` | Victor | |
 | `.claude/worktrees/HOST4` | `s3/HOST4-split-alters` | Derek | |
 | `.claude/worktrees/HOST5` | `s10/HOST5-render-config` | Miles | branched from LIVE1 |
 | `.claude/worktrees/LIVE1` | `s10/LIVE1-free-test-site` | Miles | |
 
 ## 9. Follow-ups logged (not scheduled)
+
+- From A6A4 QA (Quentin): a non-string reset token returns 500 instead of 400. This predates A6A4.
 
 - From A6A4 (Derek): after a successful reset, the user's other unused reset tokens stay valid until they expire. Invalidate them in the same transaction. Candidate for Phase B.
 - From A1A5 (Derek): an admin demoted with SQL needs both `role` and `approval_status` set. Add this to the runbook (C7) and to Stream 9.
