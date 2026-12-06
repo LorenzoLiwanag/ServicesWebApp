@@ -3,10 +3,10 @@ import { loadEnv } from "./loadEnv.js";
 
 loadEnv();
 
-// DB_SSL=true: TLS with the server certificate verified (TiDB Cloud requires it). Off by default, so local
-// MySQL is unchanged.
+// DB_SSL=true: TLS with the certificate chain AND the host name verified (TiDB Cloud requires TLS).
+// mysql2 skips the host-name check unless verifyIdentity is set. Off by default, so local MySQL is unchanged.
 export const dbSslOption = (env = process.env) =>
-  env.DB_SSL === "true" ? { minVersion: "TLSv1.2", rejectUnauthorized: true } : undefined;
+  env.DB_SSL === "true" ? { minVersion: "TLSv1.2", rejectUnauthorized: true, verifyIdentity: true } : undefined;
 
 const database = mysql.createPool({
   host: process.env.DB_HOST || "localhost",

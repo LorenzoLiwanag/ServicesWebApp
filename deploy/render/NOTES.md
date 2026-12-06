@@ -7,10 +7,11 @@ The owner's guide is `README.md`. This file is for whoever deploys and checks it
 | File | Purpose |
 |---|---|
 | `render.yaml` (repo root) | The Blueprint: one free web service, Singapore. Build installs both packages and builds the frontend; start maps `TIDB_*` to `DB_*`, creates the database, runs migrations, then the server. |
-| `ensure-database.mjs` | Run by the start command: `CREATE DATABASE IF NOT EXISTS` for `DB_NAME` (`swa_live`). |
-| `copy-staging-to-tidb.mjs` | One-off copy of `swa_staging` (and the proof files) into TiDB. |
-| `Backend/src/config/Database.js` | `DB_SSL=true` turns on TLS with certificate verification. Off by default. |
-| `Backend/app.js` | `TRUST_PROXY` (hops, default 1) replaces the fixed `trust proxy` value. |
+| `ensure-database.mjs` | `CREATE DATABASE IF NOT EXISTS` for `DB_NAME` (`swa_live`). Run by Render's start command, and by `prepare-tidb.mjs`. This is what creates `swa_live`; the copy script also creates it if missing. |
+| `prepare-tidb.mjs` | One-off from this PC, before the Render service exists: creates `swa_live` and runs every migration over verified TLS. Prints migration names only. |
+| `copy-staging-to-tidb.mjs` | One-off copy of `swa_staging` (and the proof files) into TiDB. Skips generated columns, refuses a target that has users not in the source, stops on any warning other than a duplicate key. |
+| `Backend/src/config/Database.js` | `DB_SSL=true` turns on TLS with the certificate chain and host name verified (`verifyIdentity`). Off by default. |
+| `Backend/app.js` | `TRUST_PROXY` (hops, default 1) replaces the fixed `trust proxy` value; `LOG_XFF_COUNT=true` logs the `X-Forwarded-For` address count (first deploy only). |
 
 ## Validating `render.yaml`
 
@@ -34,13 +35,20 @@ This is a schema check, not a deploy: only the first real deploy proves the buil
   community thread on the topic did not load), so **the default of 1 is a safe starting value, not a
   confirmed one.** Render sits behind Cloudflare, so the real client may be one entry further left, in which
   case 1 yields the Cloudflare edge address and users who share an edge share a rate-limit bucket.
-- **Check after the first deploy (two devices):** from the PC, send 6 wrong logins to
-  `https://<site>/api/auth/login` (the limit is 5 per 15 minutes per client) until it returns 429. Then try one wrong login from a phone on mobile data.
-  - Phone is **also** limited (429): buckets are shared, so the hop count is too low. Set the env var
-    `TRUST_PROXY=2` in Render and redeploy.
-  - Phone answers normally (401): buckets are per client. Keep the value.
-  - After any change, repeat once with a forged header (`X-Forwarded-For: 9.9.9.9`, different value each
-    request). If the PC is **no longer** limited, the value is too high: lower it.
+- **Sure method on the first deploy: count the addresses (set `LOG_XFF_COUNT=true`, already in `render.yaml`).**
+  For a normal request the right `TRUST_PROXY` equals the number of addresses in `X-Forwarded-For`, by the rule
+  the test above proves. The app logs, once per distinct count, a line like
+  `X-Forwarded-For has 2 address(es) on GET /` (counts only, never addresses; at most 5 lines). Open the site in a
+  browser, read the line for a request that came from a visitor (`GET /`), not the one from Render's own health
+  check (`GET /api/health`), which may take a shorter path and show a smaller number. Set `TRUST_PROXY` to that
+  count in Render, redeploy, then **delete `LOG_XFF_COUNT`** from `render.yaml`/the dashboard. I expect 2 or more
+  (Render appends to the header and sits behind Cloudflare), but that is an inference.
+- **Why it matters until it is set:** with too low a value, everyone behind the same proxy address shares one
+  login limit bucket, so five wrong logins by anyone lock all of them out for 15 minutes (`authRoutes.js`).
+- **Optional cross-check with two devices** (weaker: with a too-low value a PC and a phone can land on different
+  Cloudflare addresses and look like separate clients, so a pass proves little): 6 wrong logins from the PC until
+  429, then one from a phone on mobile data. Phone also 429: value too low. A forged `X-Forwarded-For: 9.9.9.9`
+  header must not let the PC escape the limit; if it does, the value is too high.
 - No code change is needed to adjust it: it is an environment variable.
 
 ## Will TiDB accept Render's outbound addresses?
@@ -69,14 +77,25 @@ This is a schema check, not a deploy: only the first real deploy proves the buil
 
 1. HOST2, HOST3 and HOST4 on `main` first (query and migration fixes for TiDB, proofs stored in the database).
    Render's disk is wiped on every deploy and sleep, so proofs must not live on disk.
-2. Adrian pushes to GitHub. The owner follows `README.md`.
-3. Watch the first deploy log. Migrations run at start; if one fails on TiDB the service does not come up.
-4. Run the data copy once the service is Live:
-   `node deploy/render/copy-staging-to-tidb.mjs --proofs <folder with the proof files>`.
-   It refuses to run against this PC or the dev database, needs the tables to exist (the deploy creates them),
-   skips rows already there, and prints counts only. Take a backup of `swa_staging` first
-   (`deploy/local-tunnel/backup-staging.ps1`).
-5. Smoke test the Render URL the same way as the tunnel site.
+2. Adrian pushes to GitHub.
+3. The owner does README Part 1 (TiDB sign-up, fill `tidb.env`) and says "Database ready".
+4. **Before the Render service exists**, from this PC (backup `swa_staging` first with
+   `deploy/local-tunnel/backup-staging.ps1`):
+   1. `node deploy/render/prepare-tidb.mjs`: creates `swa_live`, runs the migrations on the real cluster over
+      verified TLS. This also proves the credentials, the TLS host-name match and the migrations before the owner
+      touches Render.
+   2. `node deploy/render/copy-staging-to-tidb.mjs --proofs <folder with the proof files>`: counts only. It
+      refuses this PC as a target, refuses a target with strangers in `users`, skips rows already there, and
+      stops on unexpected warnings. Safe to run twice.
+   3. Register one throwaway user later and confirm it gets a fresh id (TiDB continues after the copied ids).
+   Why before: if the site went live first, whoever registered first would take user id 1 and the copy would
+   silently skip the staging user with that id.
+5. The owner does README Part 2. Render's start command then finds the database and every migration already in
+   place; a failing migration would stop the server from starting, so a bad deploy fails closed.
+6. Read the `X-Forwarded-For` count line in the Render log, set `TRUST_PROXY`, remove `LOG_XFF_COUNT`.
+7. Smoke test the Render URL the same way as the tunnel site. The URL is whatever Render shows on the service
+   page: Render adds random characters to a subdomain that is already taken, so it may not be
+   `worksforyou.onrender.com`.
 
 ## Known limits
 

@@ -20,6 +20,7 @@ test("HOST5: DB_SSL is off by default and the live pool has no TLS", () => {
 test("HOST5: DB_SSL=true turns on TLS with certificate verification", () => {
   const ssl = dbSslOption({ DB_SSL: "true" });
   assert.equal(ssl.rejectUnauthorized, true);
+  assert.equal(ssl.verifyIdentity, true); // without it mysql2 accepts a certificate for any host name
   assert.equal(ssl.minVersion, "TLSv1.2");
 });
 

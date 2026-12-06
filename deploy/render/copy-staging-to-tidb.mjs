@@ -5,8 +5,9 @@
 //
 // Source: %USERPROFILE%\.swa\staging.env (the restricted swa_staging user).
 // Target: %USERPROFILE%\.swa\tidb.env (TIDB_HOST, TIDB_PORT, TIDB_USER, TIDB_PASSWORD), database swa_live
-// (created here if it is missing). Run the first Render deploy BEFORE this: its start command runs the
-// migrations that create the tables.
+// (created here if it is missing). Run deploy/render/prepare-tidb.mjs BEFORE this, so the tables exist, and do
+// both BEFORE the Render site is public: otherwise a stranger who registers first takes user id 1.
+// Generated columns are skipped (the database computes them).
 // Safe to run twice: rows already in the target are skipped (INSERT IGNORE by primary key); proofs are
 // only written where proof_data is still empty. Prints only table names and counts, never credentials,
 // data or proof file names.
@@ -64,7 +65,7 @@ const src = await session(
 );
 let dst;
 try {
-  const tidb = { host: target.TIDB_HOST, port: Number(target.TIDB_PORT), user: target.TIDB_USER, password: target.TIDB_PASSWORD, ssl: { minVersion: "TLSv1.2", rejectUnauthorized: true } };
+  const tidb = { host: target.TIDB_HOST, port: Number(target.TIDB_PORT), user: target.TIDB_USER, password: target.TIDB_PASSWORD, ssl: { minVersion: "TLSv1.2", rejectUnauthorized: true, verifyIdentity: true } };
   const admin = await mysql.createConnection(tidb);
   await admin.query(`CREATE DATABASE IF NOT EXISTS \`${targetName}\` CHARACTER SET utf8mb4`);
   await admin.end();
@@ -78,8 +79,12 @@ const tablesOf = async (conn, db) => {
   const [rows] = await conn.query("SELECT TABLE_NAME AS t FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = 'BASE TABLE'", [db]);
   return rows.map((r) => r.t);
 };
+// Real columns only: generated columns (e.g. from migration 014) are computed by the database and refuse inserts.
 const columnsOf = async (conn, db, table) => {
-  const [rows] = await conn.query("SELECT COLUMN_NAME AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION", [db, table]);
+  const [rows] = await conn.query(
+    "SELECT COLUMN_NAME AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COALESCE(GENERATION_EXPRESSION, '') = '' ORDER BY ORDINAL_POSITION",
+    [db, table]
+  );
   return rows.map((r) => r.c);
 };
 
@@ -90,12 +95,24 @@ try {
   // Every table and column must already exist in the target; otherwise the deploy has not run its migrations yet.
   const plan = [];
   for (const t of srcTables) {
-    if (!dstTables.has(t)) throw new Error(`table "${t}" is missing in TiDB. Let the first Render deploy finish (it runs the migrations), then run this again.`);
+    if (!dstTables.has(t)) throw new Error(`table "${t}" is missing in TiDB. Run deploy/render/prepare-tidb.mjs first (it creates the database and runs the migrations), then run this again.`);
     const srcCols = await columnsOf(src, source.DB_NAME, t);
     const dstCols = new Set(await columnsOf(dst, targetName, t));
     const missing = srcCols.filter((c) => !dstCols.has(c));
     if (missing.length) throw new Error(`table "${t}" has columns in the source that TiDB lacks: ${missing.join(", ")}.`);
     plan.push({ table: t, cols: srcCols });
+  }
+
+  // Guard: a user in the target that is not the same person in the source (id and email) means someone signed
+  // up on the new site first. INSERT IGNORE would then silently keep the stranger, so refuse instead.
+  if (srcTables.includes("users")) {
+    const [have] = await dst.query("SELECT id, email FROM users");
+    if (have.length) {
+      const [theirs] = await src.query("SELECT id, email FROM users");
+      const known = new Set(theirs.map((r) => `${r.id}|${r.email}`));
+      const strangers = have.filter((r) => !known.has(`${r.id}|${r.email}`)).length;
+      if (strangers) throw new Error(`TiDB already has ${strangers} user(s) that are not in the source. Copying would mix two sets of people. Nothing was copied.`);
+    }
   }
 
   await dst.query("SET FOREIGN_KEY_CHECKS = 0"); // rows arrive in table order, not dependency order
@@ -107,8 +124,13 @@ try {
       const chunk = rows.slice(i, i + BATCH).map((r) => cols.map((c) => r[c]));
       const [res] = await dst.query(`INSERT IGNORE INTO \`${table}\` (${cols.map((c) => `\`${c}\``).join(", ")}) VALUES ?`, [chunk]);
       inserted += res.affectedRows;
+      // IGNORE also hides truncation and conversion problems; only "duplicate key" (1062) is expected.
+      const [warnings] = await dst.query("SHOW WARNINGS");
+      const bad = warnings.filter((w) => Number(w.Code) !== 1062);
+      if (bad.length) throw new Error(`table "${table}": ${bad.length} unexpected warning(s), codes ${[...new Set(bad.map((w) => w.Code))].join(", ")}. Stopped.`);
     }
     const [[{ n }]] = await dst.query(`SELECT COUNT(*) AS n FROM \`${table}\``);
+    if (n < rows.length) throw new Error(`table "${table}": ${rows.length} rows in the source but only ${n} in TiDB afterwards. Stopped.`);
     console.log(`  ${table.padEnd(28)} source ${String(rows.length).padStart(5)}  added ${String(inserted).padStart(5)}  skipped ${String(rows.length - inserted).padStart(5)}  now in TiDB ${n}`);
   }
   await dst.query("SET FOREIGN_KEY_CHECKS = 1");
@@ -132,7 +154,8 @@ try {
   }
   console.log("Done.");
 } catch (err) {
-  console.error(`copy-staging-to-tidb: ${err.message}`);
+  // A database error's message can contain row values (such as an email), so print only its code.
+  console.error(`copy-staging-to-tidb: ${err.sqlState || err.errno ? `database error ${err.code || err.errno}` : err.message}`);
   process.exitCode = 1;
 } finally {
   await src.end();
