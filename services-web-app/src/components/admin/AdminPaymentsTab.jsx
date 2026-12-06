@@ -180,7 +180,8 @@ const ResolveDialog = ({ hold, onClose, onResolved }) => {
   );
 };
 
-const AdminPaymentsTab = () => {
+// onLoaded lets the admin page keep its Payments counts in step after each action.
+const AdminPaymentsTab = ({ onLoaded }) => {
   const [data, setData] = useState({ deposits: [], payouts: [], refunds: [], holds: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -191,10 +192,13 @@ const AdminPaymentsTab = () => {
   const load = useCallback(() => {
     setLoading(true);
     Promise.all([fetchDepositsToVerify(), fetchPayoutsDue(), fetchRefundsDue(), fetchHolds()])
-      .then(([deposits, payouts, refunds, holds]) => setData({ deposits, payouts, refunds, holds }))
+      .then(([deposits, payouts, refunds, holds]) => {
+        setData({ deposits, payouts, refunds, holds });
+        onLoaded?.({ deposits, payouts, refunds, holds });
+      })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
-  }, []);
+  }, [onLoaded]);
 
   useEffect(() => { load(); }, [load]);
 

@@ -7,7 +7,8 @@ import "../styles/admin/adminMessages.css";
 
 const formatDate = (iso) => {
   if (!iso) return "";
-  return new Date(iso).toLocaleString(undefined, {
+  return new Date(iso).toLocaleString("en-PH", {
+    timeZone: "Asia/Manila",
     year: "numeric",
     month: "short",
     day: "numeric",

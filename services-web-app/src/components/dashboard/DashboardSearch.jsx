@@ -103,19 +103,6 @@ const DashboardSearch = () => {
           </div>
 
           <div className="filter-group">
-            <label>Rating</label>
-            <select
-              value={selectedFilters.rating}
-              onChange={(e) => handleFilterChange("rating", e.target.value)}
-            >
-              <option value="all">All Ratings</option>
-              <option value="4.5">4.5+ Stars</option>
-              <option value="4.0">4+ Stars</option>
-              <option value="3.5">3.5+ Stars</option>
-            </select>
-          </div>
-
-          <div className="filter-group">
             <label>Price Range</label>
             <select
               value={selectedFilters.price}

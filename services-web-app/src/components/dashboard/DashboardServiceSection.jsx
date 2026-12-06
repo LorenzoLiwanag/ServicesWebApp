@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import ContactModal from "../messaging/ContactModal";
 import BookModal from "../booking/BookModal";
 import { fetchBrowseServices } from "../../api/services.js";
+import { formatRate } from "../../utils/payments.js";
 import categoryDefaultImage from "../../assets/about-image1.jpg";
 import cleaningImage from "../../assets/about-image3.jpg";
 import deepCleaningImage from "../../assets/about-image4.jpg";
@@ -158,16 +159,11 @@ const DashboardServiceSection = () => {
               <h3 className="service-title">{service.serviceName}</h3>
               <p className="service-provider">By: {service.providerName}</p>
               <p className="service-desc">{service.description}</p>
-              <p className="service-rate">
-                Rating: {service.reviewCount > 0 ? `${service.avgRating.toFixed(1)}/5` : "New"}
-              </p>
               <p className="service-price">
                 Price:{" "}
                 {service.pricingType === "quote"
                   ? "Get Quote"
-                  : service.pricingType === "hourly"
-                  ? `${"\u20b1"}${service.rateAmount}/hour`
-                  : `${"\u20b1"}${service.rateAmount}`}
+                  : formatRate(service.rateAmount, service.pricingType)}
               </p>
 
               <div className="service-buttons">

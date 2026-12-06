@@ -32,6 +32,10 @@ const bookings = [
     serviceTitle: "Garden Maintenance",
     providerName: "Provider Two",
     serviceId: 102,
+    depositAmount: "475.00",
+    balanceOnSite: "475.00",
+    depositDueAt: "2026-06-14T04:00:00.000Z",
+    depositStatus: null,
   },
   {
     bookingId: 3,
@@ -61,14 +65,14 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
-test("keeps all active and completed bookings inside scrollable dashboard regions", async () => {
+test("lists active and completed bookings in plain regions, with no inner scroller", async () => {
   render(<DashboardMyBookings />);
 
-  const activeBookings = await screen.findByLabelText("Active bookings");
-  const recentServices = screen.getByLabelText("Recent services");
+  const activeBookings = await screen.findByRole("region", { name: "Active bookings" });
+  const recentServices = screen.getByRole("region", { name: "Recent services" });
 
-  expect(activeBookings).toHaveClass("bookings-scroll-region");
-  expect(recentServices).toHaveClass("bookings-scroll-region");
+  expect(activeBookings).not.toHaveClass("bookings-scroll-region");
+  expect(activeBookings).not.toHaveAttribute("tabindex");
   expect(within(activeBookings).getByText("Window Cleaning")).toBeInTheDocument();
   expect(within(activeBookings).getByText("Garden Maintenance")).toBeInTheDocument();
   expect(within(recentServices).getByText("Home Cleaning")).toBeInTheDocument();
@@ -76,11 +80,31 @@ test("keeps all active and completed bookings inside scrollable dashboard region
   expect(screen.queryByRole("button", { name: /view all bookings/i })).not.toBeInTheDocument();
 });
 
+test("puts the booking that needs a deposit first, with a pay action that reaches the form", async () => {
+  render(<DashboardMyBookings />);
+
+  const activeBookings = await screen.findByRole("region", { name: "Active bookings" });
+  const services = within(activeBookings).getAllByText(/Window Cleaning|Garden Maintenance/).map((n) => n.textContent);
+  expect(services).toEqual(["Garden Maintenance", "Window Cleaning"]);
+
+  const pay = within(activeBookings).getByRole("button", { name: /^Pay ₱475\.00 deposit by / });
+  const field = screen.getByLabelText("Payment screenshot");
+  field.scrollIntoView = jest.fn();
+  fireEvent.click(pay);
+  expect(field).toHaveFocus();
+});
+
+test("shows no review button on completed bookings (DEC-014)", async () => {
+  render(<DashboardMyBookings />);
+  await screen.findByText("Home Cleaning");
+  expect(screen.queryByRole("button", { name: /review/i })).not.toBeInTheDocument();
+});
+
 test("preserves booking cancellation from the dashboard", async () => {
   render(<DashboardMyBookings />);
 
-  const cancelButtons = await screen.findAllByRole("button", { name: "Cancel" });
-  fireEvent.click(cancelButtons[0]);
+  const row = (await screen.findByText("Window Cleaning")).closest(".booking-row");
+  fireEvent.click(within(row).getByRole("button", { name: "Cancel" }));
   fireEvent.click(await screen.findByRole("button", { name: "Yes, Cancel" }));
 
   await waitFor(() => {

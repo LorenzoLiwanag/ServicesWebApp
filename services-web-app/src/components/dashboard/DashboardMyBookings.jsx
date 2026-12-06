@@ -4,24 +4,30 @@ import BookModal from "../booking/BookModal";
 import BookingStatusBadge from "../booking/BookingStatusBadge";
 import { CancelBookingDialog, DepositPanel, ReasonDialog } from "../booking/BookingPayment";
 import { confirmWorkDone, fetchClientBookings, reportProblem } from "../../api/bookings.js";
-import { formatManilaDateTime, formatPeso, parseCalendarDate } from "../../utils/payments.js";
+import {
+  formatCalendarDate,
+  formatDateAndTime,
+  formatManilaDateTime,
+  formatPeso,
+} from "../../utils/payments.js";
 import "../../styles/dashboard/dashboardBookings.css";
 
 const ACTIVE_STATUSES = ["pending", "accepted", "confirmed", "work_done"];
 const AUTO_CONFIRM_MS = 48 * 3600 * 1000;
 
-const formatDate = (dateStr) => {
-  if (!dateStr) return "—";
-  const d = parseCalendarDate(dateStr);
-  return d.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
-};
+// Accepted, deposit not yet sent (or rejected and to be resent): the client must pay.
+const needsDeposit = (b) =>
+  b.status === "accepted" && b.depositAmount !== null && b.depositAmount !== undefined &&
+  b.depositStatus !== "submitted" && !b.onHold;
 
-const formatTime = (timeStr) => {
-  if (!timeStr) return "";
-  const [h, m] = timeStr.split(":");
-  const hour = parseInt(h, 10);
-  const suffix = hour >= 12 ? "PM" : "AM";
-  return `${hour % 12 || 12}:${m} ${suffix}`;
+// Bookings waiting on the client's deposit first; otherwise keep the API order.
+const byUrgency = (a, b) => Number(needsDeposit(b)) - Number(needsDeposit(a));
+
+const goToDepositForm = (bookingId) => {
+  const field = document.getElementById(`pay-shot-${bookingId}`);
+  if (!field) return;
+  field.scrollIntoView({ behavior: "smooth", block: "center" });
+  field.focus({ preventScroll: true });
 };
 
 // What the client needs to know (or do) about money for this booking.
@@ -76,7 +82,7 @@ const DashboardMyBookings = () => {
   const loadBookings = useCallback(() => {
     fetchClientBookings()
       .then((all) => {
-        setUpcoming(all.filter((b) => ACTIVE_STATUSES.includes(b.status)));
+        setUpcoming(all.filter((b) => ACTIVE_STATUSES.includes(b.status)).sort(byUrgency));
         setHistory(all.filter((b) => b.status === "completed" || (b.status === "cancelled" && b.refundDue > 0)));
       })
       .catch(() => {})
@@ -150,20 +156,23 @@ const DashboardMyBookings = () => {
                 <span className="widget-badge">{upcoming.length}</span>
               </div>
 
-              <div
-                className="bookings-scroll-region"
-                aria-label="Active bookings"
-                tabIndex={upcoming.length > 0 ? 0 : undefined}
-              >
+              <div className="bookings-list" role="region" aria-label="Active bookings">
                 {upcoming.length === 0 ? (
                   <p className="bookings-empty">No active bookings.</p>
                 ) : (
                   upcoming.map((b) => (
                     <div key={b.bookingId} className="booking-row has-payment">
+                      {needsDeposit(b) && (
+                        <button
+                          type="button"
+                          className="pay-btn pay-btn-primary booking-pay-cta"
+                          onClick={() => goToDepositForm(b.bookingId)}
+                        >
+                          Pay {formatPeso(b.depositAmount)} deposit by {formatManilaDateTime(b.depositDueAt)}
+                        </button>
+                      )}
                       <div className="booking-info">
-                        <p className="widget-date">
-                          {formatDate(b.requestedDate)}{b.requestedTime ? ` at ${formatTime(b.requestedTime)}` : ""}
-                        </p>
+                        <p className="widget-date">{formatDateAndTime(b.requestedDate, b.requestedTime)}</p>
                         <p className="widget-service">{b.serviceTitle}</p>
                         <p className="widget-provider">{b.providerName}</p>
                       </div>
@@ -215,18 +224,14 @@ const DashboardMyBookings = () => {
             </div>
 
             <div className="bookings-widget history-widget">
-              <div
-                className="bookings-scroll-region"
-                aria-label="Recent services"
-                tabIndex={history.length > 0 ? 0 : undefined}
-              >
+              <div className="bookings-list" role="region" aria-label="Recent services">
                 {history.length === 0 ? (
                   <p className="bookings-empty">No completed services yet.</p>
                 ) : (
                   history.map((b) => (
                     <div key={b.bookingId} className="history-card">
                       <div className="booking-info">
-                        <p className="widget-date">{formatDate(b.requestedDate)}</p>
+                        <p className="widget-date">{formatCalendarDate(b.requestedDate)}</p>
                         <p className="widget-service">{b.serviceTitle}</p>
                         <p className="widget-provider">{b.providerName}</p>
                         {b.status === "cancelled" && <p className="widget-provider">Cancelled</p>}
@@ -249,12 +254,6 @@ const DashboardMyBookings = () => {
                         >
                           Book Again
                         </button>
-
-                        {b.status === "completed" && (
-                          <button className="review-button" disabled>
-                            Leave Review
-                          </button>
-                        )}
 
                         <button
                           className="btn-contact compact-action-button"

@@ -18,6 +18,8 @@
   --app-primary: #0d6efd;
   --app-primary-light: #60a5fa;
   --app-primary-gradient: linear-gradient(135deg, #0d6efd, #60a5fa);
+  /* Solid, so white nav text passes WCAG AA everywhere (the old gradient faded to ~2.3:1). */
+  --app-navbar-bg: #002554;
   --app-navbar-gradient: linear-gradient(
     109.6deg,
     rgba(0, 37, 84, 1) 11.2%,

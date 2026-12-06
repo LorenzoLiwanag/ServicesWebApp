@@ -14,12 +14,7 @@
   justify-content: space-between;
   min-height: var(--navbar-height);
   padding: 0 20px;
-  background-image: linear-gradient(
-    109.6deg,
-    rgba(0, 37, 84, 1) 11.2%,
-    rgba(0, 37, 84, 0.32) 100.2%
-  );
-  backdrop-filter: blur(10px);
+  background: var(--app-navbar-bg);
   gap: 18px;
 }
 

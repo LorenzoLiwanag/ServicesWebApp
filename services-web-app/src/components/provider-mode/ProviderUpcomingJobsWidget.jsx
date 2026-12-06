@@ -3,24 +3,15 @@ import { useNavigate } from "react-router-dom";
 import { fetchProviderBookings, markWorkDone, reportProblem, respondToBooking } from "../../api/bookings.js";
 import BookingStatusBadge from "../booking/BookingStatusBadge";
 import { CancelBookingDialog, ReasonDialog } from "../booking/BookingPayment";
-import { formatManilaDateTime, formatPeso, parseCalendarDate } from "../../utils/payments.js";
+import { formatCalendarDate, formatDateAndTime, formatManilaDateTime, formatPeso } from "../../utils/payments.js";
 import "../../styles/provider-mode/providerUpcomingJobsWidget.css";
 
 const ACTIVE_STATUSES = ["accepted", "confirmed", "work_done"];
 const AUTO_CONFIRM_MS = 48 * 3600 * 1000;
 
-const formatDate = (dateStr) => {
-  if (!dateStr) return "—";
-  const d = parseCalendarDate(dateStr);
-  return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-};
-
-const formatTime = (timeStr) => {
-  if (!timeStr) return "";
-  const [h, m] = timeStr.split(":");
-  const hour = parseInt(h, 10);
-  return ` at ${hour % 12 || 12}:${m} ${hour >= 12 ? "PM" : "AM"}`;
-};
+// "Mark as done" opens at the booking's start time (approved default Q-E).
+export const notStartedYet = (job, now = new Date()) =>
+  Boolean(job.scheduledStart) && new Date(job.scheduledStart) > now;
 
 // Accepted before the payment system shipped: no deposit, old completion flow.
 const isLegacy = (job) => job.depositAmount === null;
@@ -122,7 +113,7 @@ const ProviderUpcomingJobsWidget = ({ refreshKey }) => {
                   <h3 className="job-service">{job.serviceTitle}</h3>
                   <p className="job-client">Client: {job.clientFirstName} {job.clientLastName}</p>
                   <p className="job-time">
-                    {formatDate(job.requestedDate)}{formatTime(job.requestedTime)}
+                    {formatDateAndTime(job.requestedDate, job.requestedTime)}
                   </p>
                   {!isLegacy(job) && (
                     <p className="job-time">
@@ -152,13 +143,21 @@ const ProviderUpcomingJobsWidget = ({ refreshKey }) => {
                     </button>
                   )}
                   {job.status === "confirmed" && !job.onHold && (
-                    <button
-                      className="job-complete-btn"
-                      onClick={() => runAction(job.bookingId, () => markWorkDone(job.bookingId), "Marked as done. The client has been asked to confirm.")}
-                      disabled={busy}
-                    >
-                      {busy ? "Saving…" : "Mark as done"}
-                    </button>
+                    <>
+                      <button
+                        className="job-complete-btn"
+                        onClick={() => runAction(job.bookingId, () => markWorkDone(job.bookingId), "Marked as done. The client has been asked to confirm.")}
+                        disabled={busy || notStartedYet(job)}
+                        aria-describedby={notStartedYet(job) ? `done-hint-${job.bookingId}` : undefined}
+                      >
+                        {busy ? "Saving…" : "Mark as done"}
+                      </button>
+                      {notStartedYet(job) && (
+                        <span className="job-action-hint" id={`done-hint-${job.bookingId}`}>
+                          Available from {formatManilaDateTime(job.scheduledStart)}
+                        </span>
+                      )}
+                    </>
                   )}
                   {["confirmed", "work_done"].includes(job.status) && !job.onHold && (
                     <button className="pay-btn pay-btn-secondary pay-btn-small" onClick={() => setReporting(job.bookingId)}>
@@ -190,7 +189,7 @@ const ProviderUpcomingJobsWidget = ({ refreshKey }) => {
                 <div className="job-info">
                   <h3 className="job-service">{job.serviceTitle}</h3>
                   <p className="job-time">
-                    {formatDate(job.requestedDate)}
+                    {formatCalendarDate(job.requestedDate)}
                     {job.status === "cancelled" ? " · cancelled late by the client" : ""}
                   </p>
                 </div>

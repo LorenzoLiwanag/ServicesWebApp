@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import AdminNavbar from "../components/dashboard/AdminNavbar";
 import AdminPaymentsTab from "../components/admin/AdminPaymentsTab";
@@ -15,8 +15,13 @@ import {
   deactivateCategory,
   reactivateCategory,
   deleteCategory,
+  fetchDepositsToVerify,
+  fetchPayoutsDue,
+  fetchRefundsDue,
+  fetchHolds,
 } from "../api/admin.js";
 import { getContactSubmissions, updateContactSubmission } from "../api/contact.js";
+import { formatDate, formatRate } from "../utils/payments.js";
 import "../styles/admin/adminPanel.css";
 
 const StatusBadge = ({ label, bg, color }) => (
@@ -440,6 +445,21 @@ const AdminPage = () => {
   const [inquiryFilter, setInquiryFilter] = useState("all");
   const [newInquiryCount, setNewInquiryCount] = useState(0);
 
+  // Money queues (PRD V2 §11). null until loaded, so a failed load shows "—", never 0.
+  const [paymentCounts, setPaymentCounts] = useState(null);
+  // Stable identity: AdminPaymentsTab reloads whenever this function changes.
+  const countPayments = useCallback(({ deposits, payouts, refunds, holds }) =>
+    setPaymentCounts({
+      deposits: deposits.length,
+      payouts: payouts.length,
+      total: deposits.length + payouts.length + refunds.length + holds.length,
+    }), []);
+  useEffect(() => {
+    Promise.all([fetchDepositsToVerify(), fetchPayoutsDue(), fetchRefundsDue(), fetchHolds()])
+      .then(([deposits, payouts, refunds, holds]) => countPayments({ deposits, payouts, refunds, holds }))
+      .catch(() => setPaymentCounts(null));
+  }, [countPayments]);
+
   const loadInquiries = (status) => {
     setInquiriesLoading(true);
     const token = localStorage.getItem("token");
@@ -566,16 +586,17 @@ const AdminPage = () => {
   const formatPrice = (svc) => {
     if (svc.pricingType === "quote") return "Get Quote";
     if (svc.priceAmount === null) return "—";
-    const symbols = { PHP: "₱", CAD: "CA$", USD: "$" };
-    const sym = symbols[svc.currency] || `${svc.currency || ""} `;
-    return svc.pricingType === "hourly" ? `${sym}${svc.priceAmount}/hr` : `${sym}${svc.priceAmount}`;
+    // Migration 012 standardised every service on PHP.
+    return formatRate(svc.priceAmount, svc.pricingType);
   };
 
   const tabCounts = {
     Users: pendingUsers.length,
     Services: pendingServices.length,
     Inquiries: newInquiryCount,
+    Payments: paymentCounts?.total ?? 0,
   };
+  const paymentsNeedAction = paymentCounts ? paymentCounts.deposits + paymentCounts.payouts : null;
 
   return (
     <div className="ap-page">
@@ -586,6 +607,22 @@ const AdminPage = () => {
 
         {/* ── Stat cards ── */}
         <div className="ap-stats">
+          <button
+            type="button"
+            className={`ap-stat-card ap-stat-card--action ${paymentsNeedAction > 0 ? "ap-stat-card--urgent" : ""}`}
+            onClick={() => setActiveTab("Payments")}
+          >
+            <div>
+              <p className="ap-stat-label">Payments needing action</p>
+              <p className="ap-stat-value">{paymentsNeedAction ?? "—"}</p>
+              {paymentCounts && (
+                <p className="ap-stat-sub">
+                  {paymentCounts.deposits} deposit{paymentCounts.deposits === 1 ? "" : "s"} to verify ·{" "}
+                  {paymentCounts.payouts} payout{paymentCounts.payouts === 1 ? "" : "s"} to send
+                </p>
+              )}
+            </div>
+          </button>
           <div className="ap-stat-card">
             <span className="ap-stat-icon ap-stat-icon--warn" aria-hidden="true">👤</span>
             <div>
@@ -651,7 +688,7 @@ const AdminPage = () => {
                         <td data-label="First Name">{u.first_name}</td>
                         <td data-label="Last Name">{u.last_name}</td>
                         <td data-label="Email">{u.email}</td>
-                        <td data-label="Registered">{new Date(u.created_at).toLocaleDateString()}</td>
+                        <td data-label="Registered">{formatDate(u.created_at)}</td>
                         <td data-label="Status"><StatusBadge label="pending" bg="#fef3c7" color="#92400e" /></td>
                         <td data-label="Actions" className="ap-cell-actions">
                           <div className="ap-actions-row">
@@ -719,7 +756,7 @@ const AdminPage = () => {
                         <td data-label="Category">{svc.categoryName || "—"}</td>
                         <td data-label="Pricing">{formatPrice(svc)}</td>
                         <td data-label="Location">{svc.serviceLocationType?.replace("_", " ") || "—"}</td>
-                        <td data-label="Submitted">{new Date(svc.updatedAt).toLocaleDateString()}</td>
+                        <td data-label="Submitted">{formatDate(svc.updatedAt)}</td>
                         <td data-label="Status"><StatusBadge label="pending" bg="#fef3c7" color="#92400e" /></td>
                         <td data-label="Actions" className="ap-cell-actions">
                           <div className="ap-actions-row">
@@ -749,7 +786,7 @@ const AdminPage = () => {
         )}
 
         {/* ── Payments tab ── */}
-        {activeTab === "Payments" && <AdminPaymentsTab />}
+        {activeTab === "Payments" && <AdminPaymentsTab onLoaded={countPayments} />}
 
         {/* ── Categories tab ── */}
         {activeTab === "Categories" && <CategoriesTab />}
@@ -794,7 +831,7 @@ const AdminPage = () => {
                         <td data-label="Message" style={{ maxWidth: 240 }}>
                           <span className="ap-cell-clamp">{inq.message}</span>
                         </td>
-                        <td data-label="Date">{new Date(inq.created_at).toLocaleDateString()}</td>
+                        <td data-label="Date">{formatDate(inq.created_at)}</td>
                         <td data-label="Status">{inquiryStatusBadge(inq.status)}</td>
                         <td data-label="Action" className="ap-cell-actions">
                           <select

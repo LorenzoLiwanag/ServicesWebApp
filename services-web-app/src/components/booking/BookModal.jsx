@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { submitBooking } from "../../api/bookings.js";
+import { formatPeso, formatRate } from "../../utils/payments.js";
 import "../../styles/booking/bookModal.css";
 
 const today = () => new Date().toISOString().split("T")[0];
@@ -63,8 +64,8 @@ const BookModal = ({ isOpen, onClose, service, onSuccess }) => {
             {service.pricingType === "quote"
               ? "Price: Get Quote"
               : service.pricingType === "hourly"
-              ? `₱${service.rateAmount}/hour`
-              : `₱${service.rateAmount} fixed`}
+              ? formatRate(service.rateAmount, "hourly")
+              : `${formatPeso(service.rateAmount)} fixed`}
           </p>
         </div>
 
