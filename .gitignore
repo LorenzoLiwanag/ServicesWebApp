@@ -13,6 +13,9 @@ node_modules/
 # Logs and generated QA output
 *.log
 Backend/qa_*results.json
+Backend/qa_*.mjs
+QA_*_Report.pdf
+generate_qa_pdf.py
 *pdf_text.txt
 
 # Secrets: real env files stay local, only the example is tracked
