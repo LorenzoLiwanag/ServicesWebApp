@@ -51,13 +51,15 @@ export const submitDeposit = async ({ bookingId, clientId, reference, gcashNumbe
   });
 
 // The only query that reads proof_data: one row, for the proof stream. List
-// queries must never select it.
-export const getDepositProof = async (paymentId) => {
+// queries must never select it. Access (an admin, or the client who paid) is in
+// the WHERE, so a refused request returns no row and never reads the bytes.
+export const getDepositProof = async (paymentId, { userId, isAdmin }) => {
   const [rows] = await db.execute(
-    `SELECT bp.proof_path AS proofPath, bp.proof_data AS proofData, br.client_id AS clientId
+    `SELECT bp.proof_path AS proofPath, bp.proof_data AS proofData
      FROM booking_payment bp JOIN booking_request br ON br.id = bp.booking_request_id
-     WHERE bp.id = ? AND bp.kind = 'deposit' AND bp.proof_path IS NOT NULL`,
-    [paymentId]
+     WHERE bp.id = ? AND bp.kind = 'deposit' AND bp.proof_path IS NOT NULL
+       AND (? = 1 OR br.client_id = ?)`,
+    [paymentId, isAdmin ? 1 : 0, userId]
   );
   return rows[0] || null;
 };

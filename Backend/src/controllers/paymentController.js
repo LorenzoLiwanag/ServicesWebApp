@@ -84,8 +84,10 @@ export const submitDeposit = async (req, res) => {
 // Admins, and the client who uploaded it. Nobody else, including the provider.
 export const streamDepositProof = async (req, res) => {
   try {
-    const proof = await getDepositProof(Number(req.params.paymentId));
-    if (!proof || (req.userRole !== "admin" && proof.clientId !== getUserId(req))) {
+    const proof = await getDepositProof(Number(req.params.paymentId), {
+      userId: getUserId(req), isAdmin: req.userRole === "admin",
+    });
+    if (!proof) {
       return res.status(404).json({ message: "Proof not found" });
     }
     res.set({ "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store" });

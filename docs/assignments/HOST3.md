@@ -66,12 +66,12 @@
   - No negative control on `main`'s code: the old upload would have written test files into `uploads/payment-proofs`, which is exactly what this change removes. On `main` the disk write is visible in `paymentController.js` (`fs.writeFile`).
 - Outstanding issues:
   - **TiDB (Inferred, not Verified):** TiDB limits one row (`txn-entry-size-limit`) to 6 MB by default, and a 5 MB proof plus the other columns fits under it. Quentin's TiDB run should include the 5 MB test.
-  - `getDepositProof` loads the bytes before the access check, so a refused request still reads up to 5 MB once. Requests are authenticated, and I kept the check in the controller where it was. To avoid the read, the query could filter by client id or admin. Derek can decide.
+  - Done (Derek's hardening): `getDepositProof(paymentId, { userId, isAdmin })` checks access in its WHERE (`AND (? = 1 OR br.client_id = ?)`). A refused request gets no row, so it never reads `proof_data`, and the stream returns 404 as before. The controller no longer compares ids itself. Tests: `17/17`, `money.js` passes.
   - **Rebase on A6A4:** both change the INSERT in `submitDeposit`, so I will resolve that by hand when told it has merged.
   - Rows written before 016 keep `proof_data` NULL until HOST5's copy script runs.
 - Decisions requiring approval (architecture or business): none. Note for the user: database backups now contain payment proofs (rule 6), so they need the same care as the proofs themselves.
 - New dependencies: none.
-- Commits and branch: `s1/HOST3-proofs-in-db` (base `87933fd`): `0c20bdd` (migration, code, tests), `3838573` (handoff), `6f6cf01` (QA-1 sendFile root fix and test), `2f6bf32` (handoff), `b7bf6e4` (`PAYMENT_PROOF_DIR` and the temp-folder test), plus this handoff update.
+- Commits and branch: `s1/HOST3-proofs-in-db` (base `87933fd`): `0c20bdd` (migration, code, tests), `3838573` (handoff), `6f6cf01` (QA-1 sendFile root fix and test), `2f6bf32` (handoff), `b7bf6e4` (`PAYMENT_PROOF_DIR` and the temp-folder test), `43c9333` (handoff), plus the access-in-WHERE commit.
 - Recommended next steps: Derek reviews 016 and the stream, Quentin verifies on MySQL and on TiDB (5 MB row), then merge after A6A4 and HOST2, rebased. Then HOST5 copies the old files, and after that the fallback can be removed.
 
 ### Supporting review: Derek
