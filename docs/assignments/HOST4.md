@@ -70,6 +70,37 @@
 
 ---
 
-## QA verdict: PENDING
+## QA verdict: PASS
 
-The verdict format is in QA.md §3.
+- **Reviewer / date:** Quentin, 2026-12-06
+- **Branch @ commit:** `s3/HOST4-split-alters` @ `87dec11`, base `388ce86`. Independent run: my own scratch trees (`git archive` of base and of HEAD) and my own TiDB container. I did not reuse Derek's databases or output.
+
+**Commands run and results**
+
+| Check | Command / method | Result |
+|---|---|---|
+| Diff scope | `git diff --stat 388ce86 HEAD` | Only `004`, `005`, `006`, `ARCHITECTURE.md` (+2 lines: a blank line and the required sentence, exact text) and the assignment file. No application code. |
+| AC1, MySQL schema | Real `Database/migrate.js` on a fresh `_test` DB from base and from branch, `SHOW CREATE TABLE` for all tables, `AUTO_INCREMENT=n` stripped, then diff | **Empty.** 12 tables, 254 lines, 13 migrations applied on each. |
+| Method control | Same, branch plus A6A4's `014` (`eae66c3`) | Exactly 2 differing lines (`live_deposit_reference` and its UNIQUE KEY). The diff does detect changes. |
+| AC2, TiDB, control | `pingcap/tidb:v8.5.0`, base 001–013 | **Fails**: exit 1, 3 applied, `Unknown column 'approval_status' in 'users'` at 004. The defect reproduces. |
+| AC2, TiDB, branch | Same container, branch 001–013 | exit 0, 13 applied, 12 tables, 0 failures. |
+| AC2, TiDB, branch + 014 | Same, with A6A4's 014 | exit 0, 14 applied, 0 failures. |
+| TiDB vs MySQL fidelity | `information_schema` comparison, branch+014 on both | 145 columns each, **0 differences** in name, order, type or nullability (so `AFTER` is honoured). 20 foreign keys each, identical. |
+| AC3 | `cd Backend && npm test` | `swa_host4_test: recreated, 13 migrations applied`; tests 12, pass 12, fail 0. |
+| Money | `node src/utils/money.js` | `money.js: all checks passed` |
+| AC4, by reading | `migrate.js` | It loads `SELECT filename FROM _migrations` and skips by file name. No checksum or content comparison exists, so editing an applied file has no effect. |
+| AC4, by running | Branch `migrate.js` against a DB already migrated from base | exit 0, every migration `skip`, none applied. |
+| Line endings | `git ls-files --eol` on the 4 edited files | Index LF, working tree CRLF (autocrlf), the same as the other files. No ending churn in the diff. |
+| Cleanup | `docker rm -f` | 0 `swa-qa*` containers left, port 4010 free. My three scratch MySQL DBs are dropped. My scratch junctions are removed. |
+
+**Acceptance criteria:** AC1 PASS, AC2 PASS, AC3 PASS, AC4 PASS.
+
+**Defects:** none.
+
+**Regressions:** none. The MySQL schema is byte-identical, the 12/12 suite passes, and no code outside the 4 allowed files changed.
+
+**Notes for Adrian (not defects):**
+1. Derek's limitation stands and I confirm it. A TiDB database that already failed part-way through 004–006 under the old files is not repaired, because `migrate.js` records a migration only after the whole file runs. This only matters for a TiDB database someone has already tried to migrate. Start any TiDB Cloud database empty.
+2. These edits stay safe for `swa_staging` and the dev DB only because of skip-by-filename. If a checksum is ever added to `migrate.js`, 004–006 will need an exception.
+3. I checked TiDB v8.5.0 only (the same version as HOST-1), not TiDB Cloud itself. Cloud may differ in minor ways.
+4. The `014` I used is A6A4's `eae66c3`. If A6A4 changes `014` again, rerun the TiDB step.
