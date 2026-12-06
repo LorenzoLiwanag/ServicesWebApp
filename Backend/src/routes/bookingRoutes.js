@@ -22,6 +22,7 @@ const bookingLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many requests. Please try again later." },
+  skip: () => process.env.NODE_ENV === "test",
 });
 
 router.post("/", requireAuth, bookingLimiter, submitBooking);

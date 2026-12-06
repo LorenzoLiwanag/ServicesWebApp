@@ -37,10 +37,11 @@ export const submitBooking = async (req, res) => {
     const clientId = getUserId(req);
     if (!clientId) return res.status(401).json({ message: "Authentication required" });
 
-    const { providerServiceId, providerId, requestedDate, requestedTime, clientMessage } = req.body;
+    // Any providerId in the body is ignored: the provider is the service's owner (A1).
+    const { providerServiceId, requestedDate, requestedTime, clientMessage } = req.body;
 
-    if (!providerServiceId || !providerId) {
-      return res.status(400).json({ message: "providerServiceId and providerId are required" });
+    if (!providerServiceId) {
+      return res.status(400).json({ message: "providerServiceId is required" });
     }
 
     // D19: the 24h deposit and cancellation rules need a real service date and time.
@@ -54,7 +55,6 @@ export const submitBooking = async (req, res) => {
 
     const booking = await createBooking({
       clientId,
-      providerId: Number(providerId),
       providerServiceId: Number(providerServiceId),
       requestedDate,
       requestedTime,

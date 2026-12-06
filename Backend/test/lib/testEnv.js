@@ -1,0 +1,76 @@
+// Pure helpers for the test harness: no database connection, no side effects.
+// Used by test/run.js (before anything is dropped or created) and test/helpers.js.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+export const backendDir = path.resolve(here, "../..");
+
+// Letters, digits and underscores only, so the name is safe inside backticks.
+const TEST_DB_NAME = /^[A-Za-z0-9_]+_test$/;
+
+export const assertTestDbName = (name) => {
+  if (typeof name !== "string" || !TEST_DB_NAME.test(name)) {
+    throw new Error(
+      `Refusing to run: database name "${name}" must end in "_test" ` +
+        `(letters, digits and underscores only). Tests never touch any other database.`
+    );
+  }
+  return name;
+};
+
+// MySQL on Windows lower-cases database names, so we do it up front.
+export const dbNameFor = (worktreeDir) =>
+  `swa_${path.basename(worktreeDir).toLowerCase().replace(/[^a-z0-9]+/g, "_")}_test`;
+
+export const credentialsPath = () => path.join(os.homedir(), ".swa", "test-db.env");
+
+// Reads the four TEST_DB_* keys. Never prints values, and never touches Backend/.env.
+export const readCredentials = (file = credentialsPath()) => {
+  if (!fs.existsSync(file)) {
+    throw new Error(
+      `Test database login not found: ${file}\n` +
+        `Create it with the keys TEST_DB_HOST, TEST_DB_PORT, TEST_DB_USER and TEST_DB_PASSWORD ` +
+        `(a MySQL account limited to databases matching swa\\_%\\_test). No database was touched.`
+    );
+  }
+  const values = {};
+  for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const i = trimmed.indexOf("=");
+    if (i === -1) continue;
+    values[trimmed.slice(0, i).trim()] = trimmed.slice(i + 1).trim().replace(/^(["'])(.*)\1$/, "$2");
+  }
+  for (const key of ["TEST_DB_HOST", "TEST_DB_USER", "TEST_DB_PASSWORD"]) {
+    if (values[key] === undefined) {
+      throw new Error(`${file} is missing ${key}. No database was touched.`);
+    }
+  }
+  return {
+    host: values.TEST_DB_HOST,
+    port: Number(values.TEST_DB_PORT || 3306),
+    user: values.TEST_DB_USER,
+    password: values.TEST_DB_PASSWORD,
+  };
+};
+
+// The environment every test process runs with. It is passed to child processes,
+// so it is in place before any app module loads. loadEnv.js only fills keys that
+// are still undefined, so a Backend/.env can never override any of these.
+export const buildTestEnv = (creds, dbName) => ({
+  NODE_ENV: "test",
+  DB_HOST: creds.host,
+  DB_PORT: String(creds.port),
+  DB_USER: creds.user,
+  DB_PASSWORD: creds.password,
+  DB_NAME: assertTestDbName(dbName),
+  JWT_SECRET: "test-only-jwt-secret",
+  PLATFORM_FEE_RATE: "0.10",
+  CANCEL_FEE_RATE: "0.05",
+  // Never send real email from a test.
+  EMAIL_DEV_MODE: "true",
+  ADMIN_NOTIFICATION_EMAIL: "admin@example.test",
+});

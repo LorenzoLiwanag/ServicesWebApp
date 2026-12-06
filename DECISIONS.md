@@ -95,6 +95,22 @@ Business and payment decisions already live elsewhere and are not repeated here:
 - The user also told the team to solve blockers on its own as far as it can. Under this, Quentin may create the restricted `swa_test` MySQL account himself, using the app's own DB credentials without printing them.
 - Assignment: LIVE1 (Miles). Arthur reviews the risks in parallel.
 
+### DEC-012: Test-site data is kept; a permanent URL on free hosting
+- Date and source: 2026-12-06, the user, directly
+- Status: **Approved**
+- Data on the live site must persist. Remove the "data may be wiped" banner, never reset `swa_staging`, and keep a daily backup of it. The "TEST SITE - DO NOT PAY" payee text stays, because no real money moves until C8 (DEC-009).
+- The site must be reachable at a stable URL that does not depend on this PC, at no cost. Search-engine listing is welcome but not required. The hosting choice is pending the user's sign-up (see the report on 2026-12-06).
+
+### DEC-013: Host the test site on Render free + TiDB Cloud Starter, with proofs stored in the database
+- Proposed by: Arthur, 2026-12-06 (HOST-1). Status: **Approved** by the user on 2026-12-06 (all four items), was P-008
+- Detail and evidence: `docs/assignments/HOST-1.md`. Test site only; PLAN §2 question 7 (production host) and the launch gates stay as they are.
+- The user is asked to approve four things:
+  1. Pushing `main` to the private GitHub repository (Render deploys from it).
+  2. A one-time exception to "never edit a migration on `main`": split the `ALTER` statements in migrations 004, 005 and 006 into one change each. TiDB rejects them as written. The resulting schema is identical, and databases that already ran them are not affected.
+  3. Payment proofs stored in a new column `booking_payment.proof_data` (migration 016) instead of on disk. This changes PLAN §2's settled item "file storage: local disk". Backups then contain proofs and are handled as sensitive.
+  4. The free-tier limits in HOST-1 §5: not a production host, possible restarts, monthly quotas, no outbound SMTP.
+- The user asked an agent to do the sign-ups on their computer. This session has no computer-control tool, so the user does the sign-ups with Sign in with GitHub, following `deploy/render/README.md`.
+
 ## Pending approval
 
 (none)

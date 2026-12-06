@@ -2,7 +2,7 @@
 
 Adrian is the only editor. The phase scope comes from `PLAN.md` §5 and the streams from §8. This file only tracks status, so it does not repeat them.
 
-Last updated: 2026-12-06 (Adrian). Priority: LIVE1, the free public test site (DEC-011). Active: LIVE1, A10 (being unblocked), A1A5, A3.
+Last updated: 2026-12-06 (Adrian). Moving the test site to always-on free hosting (DEC-013). Active: HOST2 (Victor), HOST4 (Derek), HOST5 (Miles); QA queue: LIVE1, A3, A6A4.
 
 ## 1. Phase gates
 
@@ -56,8 +56,9 @@ The migrations on `main` are `001`–`013` (latest: `013_payment_system.sql`). *
 
 | No. | Reserved for | Assignment | Status |
 |---|---|---|---|
-| 014 | A2: nullable `booking_request.penalty_amount` (ARCH-001 F3) | Stream 1, second assignment | Reserved |
-| 015 | A4: generated live-reference column and unique index | Stream 1, second assignment | Reserved |
+| 014 | A4: generated live-reference column and unique index | A6A4 | Reserved |
+| 016 | Proofs in the DB: `booking_payment.proof_data MEDIUMBLOB` (HOST-1 §3), if P-008 is approved | HOST3 | Reserved |
+| 015 | A2: nullable `booking_request.penalty_amount` (ARCH-001 F3) | Stream 1, the A2 assignment | Reserved |
 
 Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `review` table), and the B migration for hold-resolution columns and the RESTRICT conversion (ARCH-001 F13, F15).
 
@@ -65,13 +66,12 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 
 | File or path | Locked by | Since |
 |---|---|---|
-| `Backend/test/` (harness files) | A10 | 2026-12-06 |
-| `Backend/src/routes/authRoutes.js`, `bookingRoutes.js`, `contactRoutes.js` (rate-limiter `skip` only) | A10 | 2026-12-06 |
-| `Backend/src/controllers/bookingController.js` (`createBooking`), `Backend/src/models/bookingModel.js` (`createBooking`) | A1A5 | 2026-12-06 |
-| `Backend/src/middleware/auth.js`, `Backend/src/models/userModel.js` (`findAuthStateById` only) | A1A5 | 2026-12-06 |
-| `Backend/test/a1*.test.js`, `Backend/test/a5*.test.js` | A1A5 | 2026-12-06 |
 | `Backend/seed_admin.js`, new `Backend/scripts/create-admin.js`, `Backend/Database/seed.js` (production guard only), `.gitignore`, `Backend/qa_*.mjs`, QA PDFs, `generate_qa_pdf.py`, `Backend/test/a3*.test.js` | A3 | 2026-12-06 |
-| `Backend/package.json` (`scripts`) | A10 and A3 (shared; both add a script, and the rebase keeps both) | 2026-12-06 |
+| `Backend/package.json` (`scripts`) | A3 (keep A10's `test` script when rebasing) | 2026-12-06 |
+| `emailService.js` (`sendPasswordResetEmail`), `authController.js` (reset handler) and its token model or service, `paymentModel.js` (`submitDeposit`), migration `014_*.sql`, `Backend/test/a6*` and `a4*` | A6A4 | 2026-12-06 |
+| `bookingModel.js` (`BOOKING_SELECT`, `loadBooking`), `messageModel.js` (`getConversationsForUser`), `Backend/test/host2*` | HOST2 | 2026-12-06 |
+| `migrations/004_*`, `005_*`, `006_*`, `ARCHITECTURE.md` (one line) | HOST4 | 2026-12-06 |
+| `Database.js` (SSL option), `render.yaml`, `deploy/render/**`, `app.js` (`trust proxy` only, on top of LIVE1) | HOST5 | 2026-12-06 |
 | `Backend/app.js`, `Backend/server.js`, the 13 frontend files with a hardcoded API URL (see LIVE1 brief), new `services-web-app/src/config/api.js`, `deploy/local-tunnel/**` | LIVE1 | 2026-12-06 |
 
 ## 6. Assignments
@@ -79,11 +79,17 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | ID | Phase / item / stream | Owner | Support | Branch / worktree | Status |
 |---|---|---|---|---|---|
 | ARCH-001 | Review of PLAN v2 | Arthur | none | none (read-only) | **Done** (advisory). Proposals approved (DEC-008) |
-| A10 | Phase A / A10 test harness / Stream 4 | Quentin | Victor (first user) | `s4/A10-test-harness` / `.claude/worktrees/A10` | **Blocked** on the user's test-database login. Harness built (`97656be`); DB-free checks pass |
-| A1A5 | Phase A / A1 + A5 / Stream 1 | Victor | Derek (reviews A5) | `s1/A1A5-provider-and-role` / `.claude/worktrees/A1A5` | **In progress**. Tests wait for A10 |
+| A10 | Phase A / A10 test harness / Stream 4 | Quentin | Derek (QA) | `s4/A10-test-harness` (worktree removed) | **Merged** `4cbf48e` (QA PASS `facbefd`, Derek). `npm test` on main: 7/7 |
+| A1A5 | Phase A / A1 + A5 / Stream 1 | Victor | Derek (A5 review) | `s1/A1A5-provider-and-role` (worktree deregistered) | **Merged** `c8beeac` (QA PASS `a8f944a`). `npm test` on main: 12/12 |
+| A6A4 | Phase A / A6 + A4 / Stream 1 | Victor | Derek (review) | `s1/A6A4-reset-and-reference` / `.claude/worktrees/A6A4` | **In QA** (handoff `d1aa9df`; Derek PASS `f4f07d5`, Quentin next). Run the duplicate-check query on dev and staging before 014 is applied there |
+| HOST-1 | Free-hosting design | Arthur | none | none (read-only) | **Done** (advisory). Render free + TiDB Starter; P-008 awaits the user |
+| HOST2 | TiDB query fixes T3–T5 / Stream 1 | Victor | Derek | `s1/HOST2-tidb-queries` / `.claude/worktrees/HOST2` | **In progress** (after the A6A4 014 split) |
+| HOST3 | Proofs in DB, migration 016 | Victor | Derek | `s1/HOST3-proofs-in-db` (created after HOST2 merges) | **Brief** (queued) |
+| HOST4 | Split ALTERs in 004–006 (DEC-013) | Derek | Quentin | `s3/HOST4-split-alters` / `.claude/worktrees/HOST4` | **In progress** |
+| HOST5 | Render config, data copy, user guide | Miles | Arthur, Quentin | `s10/HOST5-render-config` (from LIVE1) / `.claude/worktrees/HOST5` | **In progress** |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
-| A3 | Phase A / A3 / Stream 2 | Miles | Derek (security review) | `s2/A3-admin-script` / `.claude/worktrees/A3` | **In progress**. Test waits for A10 |
-| LIVE1 | DEC-011 / C1 subset / Stream 10 | Miles | Arthur (risk review), Quentin (QA) | `s10/LIVE1-free-test-site` / `.claude/worktrees/LIVE1` | **In progress**. **Top priority.** Miles commits A3's script first, then LIVE1 |
+| A3 | Phase A / A3 / Stream 2 | Miles | Derek (security review) | `s2/A3-admin-script` / `.claude/worktrees/A3` | **In QA** (Derek security review, then Quentin) |
+| LIVE1 | DEC-011 / C1 subset / Stream 10 | Miles | Arthur (risk review), Quentin (QA) | `s10/LIVE1-free-test-site` / `.claude/worktrees/LIVE1` | **LIVE** at the tunnel URL (handoff `1621b43`); **In QA** (Quentin). Runs from the LIVE1 worktree without A1A5; redeploy from main after merge |
 
 Assignment statuses move through: `brief` → `in progress` → `handoff` → `in QA` → `QA fail` or `QA pass` → `merged`. An assignment can also be `blocked`.
 
@@ -93,7 +99,7 @@ Assignment statuses move through: `brief` → `in progress` → `handoff` → `i
    - Victor on Stream 1. A1 and A5 go first; then A6, A4 and A2. Derek reviews A4, A5 and A6.
    - Miles on Stream 2. A8 lands first and quickly, because it is a large, mechanical untracking. Then A3, with Derek's review, and the A9 CI skeleton.
    - Quentin builds the minimal backend test harness (A10), with the database guard from ARCH-001 F2.
-   - Victor's second assignment: A6, A4 and A2 (migrations 014 and 015), after A1A5 merges. Each fix gets one test (extended Verify).
+   - Victor: A6A4 (migration 014), then A2 (migration 015 plus an admin UI action). Each fix gets one test (extended Verify).
 2. **Wave 2:** Derek on Stream 3 (A7), after Stream 1's change to `userModel.js` merges (C2). Victor reviews it.
 3. A9 is completed by wiring the backend tests into CI once the harness and the A1 test are merged.
 4. **Phase A exit:** Quentin runs the Verify checklist (QA.md §4), Arthur reviews the exit, and Adrian reports to the user.
@@ -105,7 +111,14 @@ In Phase B, Stream 7 (Reviews) and Stream 4 can start in parallel once Stream 1 
 | Worktree | Branch | Owner | Note |
 |---|---|---|---|
 | `.claude/worktrees/kind-almeida-e91d14` | `claude/kind-almeida-e91d14` | (older) | Has uncommitted work. **Do not touch** |
-| `.claude/worktrees/A10` | `s4/A10-test-harness` | Quentin | |
-| `.claude/worktrees/A1A5` | `s1/A1A5-provider-and-role` | Victor | |
+| `.claude/worktrees/A6A4` | `s1/A6A4-reset-and-reference` | Victor | |
+| `.claude/worktrees/HOST2` | `s1/HOST2-tidb-queries` | Victor | |
+| `.claude/worktrees/HOST4` | `s3/HOST4-split-alters` | Derek | |
+| `.claude/worktrees/HOST5` | `s10/HOST5-render-config` | Miles | branched from LIVE1 |
 | `.claude/worktrees/A3` | `s2/A3-admin-script` | Miles | |
 | `.claude/worktrees/LIVE1` | `s10/LIVE1-free-test-site` | Miles | |
+
+## 9. Follow-ups logged (not scheduled)
+
+- From A6A4 (Derek): after a successful reset, the user's other unused reset tokens stay valid until they expire. Invalidate them in the same transaction. Candidate for Phase B.
+- From A1A5 (Derek): an admin demoted with SQL needs both `role` and `approval_status` set. Add this to the runbook (C7) and to Stream 9.

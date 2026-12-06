@@ -75,10 +75,10 @@ export const updateUserPasswordById = async (userId, passwordHash) => {
 };
 
 // Lightweight auth-state lookup used by requireAuth to revalidate a token on
-// every protected request: password rotation, approval status, and active flag.
+// every protected request: role, password rotation, approval status, and active flag.
 export const findAuthStateById = async (userId) => {
   const [rows] = await database.execute(
-    `SELECT password_changed_at, approval_status, is_active FROM users WHERE id = ?`,
+    `SELECT role, password_changed_at, approval_status, is_active FROM users WHERE id = ?`,
     [userId]
   );
   return rows[0] ?? null;

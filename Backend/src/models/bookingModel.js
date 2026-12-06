@@ -120,7 +120,6 @@ export const getBookingById = async (bookingId) => {
 
 export const createBooking = async ({
   clientId,
-  providerId,
   providerServiceId,
   requestedDate,
   requestedTime,
@@ -144,7 +143,10 @@ export const createBooking = async ({
     throw new Error("Service not found or unavailable");
   }
 
-  if (serviceRows[0].provider_id === clientId) {
+  // The provider is always the service's owner, never a caller-supplied id (A1).
+  const providerId = serviceRows[0].provider_id;
+
+  if (providerId === clientId) {
     throw new Error("You cannot book your own service");
   }
 
