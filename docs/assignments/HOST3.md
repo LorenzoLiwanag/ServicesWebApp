@@ -98,6 +98,32 @@ Reviewed at `2f6bf32` (2026-12-06; the code is as of `6f6cf01`, the QA-1 fix). *
 
 ---
 
-## QA verdict: PENDING
+## QA verdict: PASS (MySQL; the 5 MB row on TiDB is still unverified)
 
-The verdict format is in QA.md §3.
+- **Reviewer / date:** Quentin, 2026-12-06
+- **Branch @ commit:** `s1/HOST3-proofs-in-db` @ `5e52c79` (this is the rebased branch; Adrian's message said `8e0a8a1`, which is no longer the tip). Base `0e3cb1c`. Proportionate review: I read the full source diff, re-ran the suite, and checked what the tests leave behind. I relied on Victor's negative control for the sendFile `root` fix and on Derek's logging and injection probes.
+
+| Check | Command / method | Result |
+|---|---|---|
+| Diff scope | `git diff 0e3cb1c HEAD -- Backend` | Only `paymentController.js`, `paymentModel.js` (proof columns only), new `016_payment_proof_data.sql` and new `host3-proofs.test.js`. QR image and frontend untouched. |
+| Migration 016 | Read | One statement: `ALTER TABLE booking_payment ADD COLUMN proof_data MEDIUMBLOB NULL`. One change per ALTER (HOST4 rule), non-destructive. The 015 gap is reserved, and `migrate.js` tracks by file name, so a later 015 still applies. |
+| Upload writes nothing to disk | Grep `Backend/src` for `fs.`, `PROOF_DIR`, `payment-proofs` | The `fs` import, `mkdir`, `writeFile` and the cleanup `unlink` are gone. Only the read-only fallback uses the folder. |
+| No list query selects `proof_data` | Grep `Backend/src` for `proof_data`, `proofData`, `bp.*` and `booking_payment ... *` | `proof_data` appears only in `submitDeposit`'s INSERT and in `getDepositProof`. No `*` select touches `booking_payment`. |
+| Access control | Read | Admin or the paying client, enforced in the SQL `WHERE` (`? = 1 OR br.client_id = ?`), so a refused request never reads the bytes. 404 otherwise, with no id probing. The provider is refused (tested). |
+| Tests | `cd Backend && npm test` | `swa_host3_test: recreated, 15 migrations applied` (001–014, 016); tests 28, pass 28, fail 0. Includes the 5 MB (5,242,880 bytes) byte-for-byte round trip, another client and the provider (404), the non-image upload (400, no payment row created), the fallback (200 from disk under a dot-folder, 404 `"Proof file is missing"` when absent), and the admin queue response without `proofData`. A6A4's existing tests still pass on the rebase. |
+| Money | `node src/utils/money.js` | `money.js: all checks passed` |
+| Nothing left behind | After the run | `Backend/uploads/payment-proofs` has 0 entries. No `.dot-swa-host3-*` folders in the OS temp folder. The tests never write under `uploads/`. |
+| Merge | `git merge-tree --write-tree main HEAD` | Clean against the current `main` (which has moved since the rebase). |
+
+**Acceptance criteria:** all tests listed in the brief pass; no proof file is written under `uploads/`; the existing tests and `money.js` pass. PASS.
+
+**Defects:** none.
+
+**Regressions:** none on MySQL.
+
+**Not verified by me (please do not read this as covered):**
+1. **TiDB and the 5 MB row.** TiDB's default `txn-entry-size-limit` is 6 MB per row, and a 5 MB proof plus the other columns should fit, but I have not run it. The 5 MB test must run on the real cluster in HOST-1 item 7 (Adrian says it is coming to me). TiDB Cloud may also have its own limit.
+2. **The fallback with real old data.** Only synthetic files were tested. Existing rows keep `proof_data` NULL until HOST5's copy script runs, so HOST5 verification must show an old proof being served after the copy.
+3. **Backups now contain proofs.** They need the same care as the proofs themselves, including LIVE1's daily `swa_staging` backup. This is a policy point for the user, not a defect in this change.
+4. **Rollback is destructive.** `DROP COLUMN proof_data` loses proofs once they live only in the database. Export the bytes first (Derek's note).
+5. **Deviation, accepted.** The test sets `process.env.PAYMENT_PROOF_DIR` in its own file, against `Backend/test/README.md`. It works because the controller reads the variable per request and each test file runs in its own process. The README rule should say "unless the code reads the variable per request"; I will make that edit after HOST3 merges.
