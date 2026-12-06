@@ -93,6 +93,30 @@ Reviewed at `74f7113` (2026-12-06). **Verdict: the rewrites are correct. They re
 
 ---
 
-## QA verdict: PENDING
+## QA verdict: PASS
 
-The verdict format is in QA.md §3.
+- **Reviewer / date:** Quentin, 2026-12-06
+- **Branch @ commit:** `s1/HOST2-tidb-queries` @ `aa83bbc` (base `0bfb8e9`). Proportionate review, as Adrian asked: I read the full source diff, re-ran the suite and the negative control myself, and relied on Derek's review for the MySQL equivalence data and the early TiDB check.
+
+| Check | Command / method | Result |
+|---|---|---|
+| Diff scope | `git diff --stat 0bfb8e9 HEAD` | Only `bookingModel.js`, `messageModel.js`, new `test/host2-latest-rows.test.js`, and the assignment file. Nothing from the out-of-scope list (migrations, `paymentModel.js`, `app.js`, `server.js`, frontend). |
+| AC1, no subquery in `ON` | My own multiline, case-insensitive search `\bON\b[^;`]{0,300}\(\s*SELECT` over `Backend/src` | **No matches.** |
+| Removed aliases | Grep `dep.`, `po.`, `rf.`, `lm.` over `Backend/src` | No dangling reference. `BOOKING_SELECT` is used in 3 places and appends only `br.*` conditions. The `dep.` hits in `paymentModel.js` are that file's own join. |
+| AC2, latest never by id alone | Read the diff | All five payment columns, `loadBooking`'s `deposit_status`, and the three message columns use `ORDER BY created_at DESC, id DESC LIMIT 1`. `latestPayment()` and `lastMessage()` interpolate only constants written in code (no injection path). |
+| AC3, tests | `cd Backend && npm test` | `swa_host2_test: recreated, 13 migrations applied`; tests 15, pass 15, fail 0 (12 existing unchanged, plus 3 new). |
+| Money | `node src/utils/money.js` | `money.js: all checks passed` |
+| Negative control | `git checkout 0bfb8e9 -- <the two models>` then `npm test`, then restored (tree clean) | tests 15, pass 14, **fail 1**. The new tests catch the old code on MySQL. I did not check which test failed. Victor's handoff says it is the T5 test, which fits. The other two cannot fail on MySQL, because MySQL accepts a subquery in `ON`. |
+| Test quality | Read the test file | Literal assertions (`"submitted"`, `null`, `"newest"`, `unreadCount 1`). The T5 test makes the newer row take the lower id, and also checks `loadBooking` through `submitDeposit` returning 400. |
+| Merge | `git merge-tree --write-tree main HEAD` | Clean (no conflicts) against current `main`. |
+
+**Acceptance criteria:** AC1 PASS, AC2 PASS, AC3 PASS.
+
+**Defects:** none.
+
+**Regressions:** none on MySQL.
+
+**Not verified by me (please do not read this as covered):**
+1. **TiDB.** This PASS covers MySQL only. The T3 and T4 fixes (the whole point of HOST2) can fail only on TiDB. Derek's early check (11/11 on a local `pingcap/tidb:v8.5.0` container, which includes T5 and the conversation list) is the only TiDB evidence so far. I did not run it. The real-cluster run is HOST-1 item 7, which Adrian says he will assign to me.
+2. This branch is from `0bfb8e9`, so my 15/15 does not include A3 and A6A4. The merge is clean, but I have not run the suite on the merged result. Adrian should run `npm test` on `main` after the merge (expect the existing count plus 3).
+3. The `ORDER BY COALESCE(lastMessageAt, c.created_at)` alias-in-expression works on MySQL 8 and on TiDB v8.5.0 per Derek. I have not seen it on TiDB Cloud.
