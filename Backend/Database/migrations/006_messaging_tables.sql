@@ -42,8 +42,12 @@ ALTER TABLE notification
     'service_approved',
     'message_received',
     'reply_received'
-  ) NOT NULL,
-  ADD COLUMN related_entity_type VARCHAR(100) NULL AFTER message,
+  ) NOT NULL;
+
+ALTER TABLE notification
+  ADD COLUMN related_entity_type VARCHAR(100) NULL AFTER message;
+
+ALTER TABLE notification
   ADD COLUMN related_entity_id INT NULL AFTER related_entity_type;
 
 CREATE INDEX idx_conversation_client_id ON conversation(client_id);
