@@ -25,10 +25,19 @@ export const assertTestDbName = (name) => {
 export const dbNameFor = (worktreeDir) =>
   `swa_${path.basename(worktreeDir).toLowerCase().replace(/[^a-z0-9]+/g, "_")}_test`;
 
-// TEST_DB_ENV_FILE points the harness at another login file (for example one for a TLS-only cloud
-// cluster). Unset, the default is unchanged.
-export const credentialsPath = (env = process.env) =>
-  env.TEST_DB_ENV_FILE || path.join(os.homedir(), ".swa", "test-db.env");
+// `npm test -- --login-file=<path>` points the harness at another login file (for example one for a
+// TLS-only cloud cluster). It is a command-line argument, not an environment variable, on purpose: an
+// environment variable would be inherited by the harness that guard.test.js starts, and that nested run
+// would then use the cluster too. Without the argument the default is unchanged.
+export const loginFileFromArgs = (argv = process.argv) => {
+  const i = argv.findIndex((a) => a === "--login-file" || a.startsWith("--login-file="));
+  if (i === -1) return undefined;
+  const value = argv[i].includes("=") ? argv[i].slice(argv[i].indexOf("=") + 1) : argv[i + 1];
+  if (!value) throw new Error("--login-file needs a path.");
+  return value;
+};
+
+export const credentialsPath = (file) => file || path.join(os.homedir(), ".swa", "test-db.env");
 
 // TLS options for a connection that needs them (TEST_DB_SSL=true): chain AND host name verified.
 export const sslOptionFor = (creds) =>

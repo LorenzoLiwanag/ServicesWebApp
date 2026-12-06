@@ -6,7 +6,9 @@
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import mysql from "mysql2/promise";
-import { assertTestDbName, backendDir, buildTestEnv, dbNameFor, readCredentials, sslOptionFor } from "./lib/testEnv.js";
+import {
+  assertTestDbName, backendDir, buildTestEnv, credentialsPath, dbNameFor, loginFileFromArgs, readCredentials, sslOptionFor,
+} from "./lib/testEnv.js";
 
 const fail = (message) => {
   console.error(message);
@@ -16,7 +18,7 @@ const fail = (message) => {
 let dbName, creds;
 try {
   dbName = assertTestDbName(process.env.TEST_DB_NAME || dbNameFor(path.resolve(backendDir, "..")));
-  creds = readCredentials();
+  creds = readCredentials(credentialsPath(loginFileFromArgs()));
 } catch (err) {
   fail(err.message);
 }

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assertTestDbName, buildTestEnv, credentialsPath, readCredentials, sslOptionFor } from "./testEnv.js";
+import { assertTestDbName, buildTestEnv, credentialsPath, loginFileFromArgs, readCredentials, sslOptionFor } from "./testEnv.js";
 
 const loginFile = (text) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "swa-testenv-"));
@@ -37,9 +37,24 @@ test("TEST_DB_SSL=true gives verified TLS (chain and host name) and DB_SSL=true"
   }
 });
 
-test("TEST_DB_ENV_FILE picks the login file; unset, the default path is unchanged", () => {
-  assert.equal(credentialsPath({ TEST_DB_ENV_FILE: "C:/somewhere/other.env" }), "C:/somewhere/other.env");
-  assert.equal(credentialsPath({}), path.join(os.homedir(), ".swa", "test-db.env"));
+test("--login-file picks the login file; without it the default path is unchanged", () => {
+  assert.equal(loginFileFromArgs(["node", "run.js", "--login-file=C:/somewhere/other.env"]), "C:/somewhere/other.env");
+  assert.equal(loginFileFromArgs(["node", "run.js", "--login-file", "C:/x/y.env"]), "C:/x/y.env");
+  assert.equal(loginFileFromArgs(["node", "run.js"]), undefined);
+  assert.throws(() => loginFileFromArgs(["node", "run.js", "--login-file"]), /needs a path/);
+  assert.equal(credentialsPath(undefined), path.join(os.homedir(), ".swa", "test-db.env"));
+  assert.equal(credentialsPath("C:/x/y.env"), "C:/x/y.env");
+});
+
+test("an inherited TEST_DB_ENV_FILE variable does nothing (the nested guard-test harness must not reach a cluster)", () => {
+  const saved = process.env.TEST_DB_ENV_FILE;
+  process.env.TEST_DB_ENV_FILE = "C:/should/be/ignored.env";
+  try {
+    assert.equal(credentialsPath(loginFileFromArgs(["node", "run.js"])), path.join(os.homedir(), ".swa", "test-db.env"));
+  } finally {
+    if (saved === undefined) delete process.env.TEST_DB_ENV_FILE;
+    else process.env.TEST_DB_ENV_FILE = saved;
+  }
 });
 
 test("the _test name guard still refuses the live database name", () => {

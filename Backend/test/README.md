@@ -17,11 +17,14 @@ The harness never reads `Backend/.env` and never prints the password. The databa
 
 ## Running against a TLS cloud cluster (TiDB Cloud)
 
-Put the same four keys, plus `TEST_DB_SSL=true`, in a login file outside the repository (the cluster's user, for example, and never `swa_live`), then point the harness at it:
+Put the same four keys, plus `TEST_DB_SSL=true`, in a login file outside the repository (the cluster's user, for example, and never `swa_live`), then point the harness at it with an argument (not an environment variable: a variable would be inherited by the harness that `guard.test.js` starts, and that would run on the cluster too):
 
 ```
-TEST_DB_ENV_FILE=%USERPROFILE%\.swa\test-db-tidb.env TEST_DB_NAME=swa_<name>_test npm test
+set TEST_DB_NAME=swa_<name>_test
+npm test -- --login-file=%USERPROFILE%\.swa\test-db-tidb.env
 ```
+
+One check assumes a local, non-TLS run and skips itself when the run uses TLS (`DB_SSL=true`): the live-pool line of "DB_SSL is off by default" in `host5-config.test.js`.
 
 With `TEST_DB_SSL=true` every connection (the harness and the app's pool, through `DB_SSL`) uses TLS with the certificate chain and host name verified. Unset, nothing changes. The `_test` name check and the `SELECT DATABASE()` check still apply, so `swa_live` is refused. The run drops and recreates `TEST_DB_NAME` only. A cluster has a monthly request quota, so run it sparingly, and drop the test database afterwards.
 

@@ -14,7 +14,8 @@ after(() => app.close());
 test("HOST5: DB_SSL is off by default and the live pool has no TLS", () => {
   assert.equal(dbSslOption({}), undefined);
   assert.equal(dbSslOption({ DB_SSL: "false" }), undefined);
-  assert.ok(!db.pool.config.connectionConfig.ssl); // mysql2 stores "no TLS" as false
+  // mysql2 stores "no TLS" as false. A run on a TLS-only cluster (HOST6) sets DB_SSL=true on purpose.
+  if (process.env.DB_SSL !== "true") assert.ok(!db.pool.config.connectionConfig.ssl);
 });
 
 test("HOST5: DB_SSL=true turns on TLS with certificate verification", () => {
