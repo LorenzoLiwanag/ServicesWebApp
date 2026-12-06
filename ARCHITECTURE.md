@@ -25,6 +25,8 @@ Specialists update the section for their own layer when a merged change alters i
 | `services-web-app/src/api/*.js` | Per-domain fetch modules: admin, bookings, contact, conversations, provider, services. There is no shared wrapper yet (B9) |
 | `services-web-app/src/{pages,components/<feature>,styles,utils}` | Pages. Components grouped by feature (`admin/AdminPaymentsTab.jsx`, `booking/`, `messaging/` and so on). `utils/auth.js` keeps the JWT in `localStorage`. `utils/payments.js` holds the payee details, which are build variables (**defect, fixed by B1**) |
 
+Migrations: one change per ALTER statement; no subquery inside a JOIN ... ON clause (TiDB compatibility).
+
 ## 2. Request flow and API surface
 
 The flow is: route → `requireAuth` → optionally `requireAdmin` → controller → model → pool.
