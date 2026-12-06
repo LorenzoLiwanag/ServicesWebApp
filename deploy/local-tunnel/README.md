@@ -48,12 +48,12 @@ running after you close the terminal or the agent session.
 ## Backups
 
 `backup-staging.ps1` dumps `swa_staging` (as the restricted `swa_staging` user, password read from
-`staging.env`, never printed) to `%USERPROFILE%.swaackupsswa_staging-<date>-<time>.sql` and keeps the newest 14.
+`staging.env`, never printed) to `%USERPROFILE%\.swa\backups\swa_staging-<date>-<time>.sql` and keeps the newest 14.
 
 | | |
 |---|---|
-| Back up now | `powershell -File deploylocal-tunnelackup-staging.ps1` |
-| Daily at 03:00 (once) | `powershell -File deploylocal-tunnelackup-staging.ps1 -Register` (task `SWA-Staging-Backup`; runs at the next opportunity if the PC was off) |
+| Back up now | `powershell -File deploy\local-tunnel\backup-staging.ps1` |
+| Daily at 03:00 (once) | `powershell -File deploy\local-tunnel\backup-staging.ps1 -Register` (task `SWA-Staging-Backup`; runs at the next opportunity if the PC was off) |
 | Remove the daily task | `Unregister-ScheduledTask SWA-Staging-Backup -Confirm:$false` |
 | Restore (after a loss) | `mysql -u swa_staging -p swa_staging < <backup file>` |
 
