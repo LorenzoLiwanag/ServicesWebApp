@@ -26,6 +26,12 @@ export const insertMessage = async (conversationId, senderId, body) => {
   return result.insertId;
 };
 
+// One column of the conversation's latest message. A select-list subquery,
+// because TiDB rejects subqueries inside ON (HOST-1 T4); id breaks ties (T5).
+const lastMessage = (column) => `(
+         SELECT m.${column} FROM message m WHERE m.conversation_id = c.id
+         ORDER BY m.created_at DESC, m.id DESC LIMIT 1)`;
+
 export const getConversationsForUser = async (userId) => {
   const [rows] = await db.execute(
     `SELECT
@@ -37,9 +43,9 @@ export const getConversationsForUser = async (userId) => {
        ps.title                                                      AS serviceTitle,
        IF(c.client_id = ?, c.provider_id, c.client_id)              AS otherUserId,
        CONCAT(ou.first_name, ' ', ou.last_name)                     AS otherUserName,
-       lm.body                                                       AS lastMessage,
-       lm.created_at                                                 AS lastMessageAt,
-       lm.sender_id                                                  AS lastSenderId,
+       ${lastMessage("body")}                                        AS lastMessage,
+       ${lastMessage("created_at")}                                  AS lastMessageAt,
+       ${lastMessage("sender_id")}                                   AS lastSenderId,
        (SELECT COUNT(*) FROM message
         WHERE conversation_id = c.id
           AND sender_id != ?
@@ -47,14 +53,8 @@ export const getConversationsForUser = async (userId) => {
      FROM conversation c
      JOIN users ou ON ou.id = IF(c.client_id = ?, c.provider_id, c.client_id)
      LEFT JOIN provider_service ps ON ps.id = c.provider_service_id
-     LEFT JOIN message lm ON lm.id = (
-       SELECT id FROM message
-       WHERE conversation_id = c.id
-       ORDER BY created_at DESC
-       LIMIT 1
-     )
      WHERE c.client_id = ? OR c.provider_id = ?
-     ORDER BY COALESCE(lm.created_at, c.created_at) DESC`,
+     ORDER BY COALESCE(lastMessageAt, c.created_at) DESC`,
     [userId, userId, userId, userId, userId]
   );
   return rows;
