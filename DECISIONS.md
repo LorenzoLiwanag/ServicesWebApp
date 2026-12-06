@@ -56,53 +56,32 @@ Business and payment decisions already live elsewhere and are not repeated here:
 - Date and source: 2026-12-06, the user, relayed by the workspace setup
 - Status: **Approved**. This does not approve P-001 or the start of Phase A
 
+### DEC-008: Phase A approved, with Arthur's proposals and the recommended defaults
+- Date and source: 2026-12-06, the user, directly
+- Status: **Approved**
+- Approved: P-001 (minimal test harness in Phase A) and P-003 to P-006 from ARCH-001.
+- The PLAN.md diffs in `docs/assignments/ARCH-001.md` §5 are approved amendments. Where they differ from the text of `PLAN.md`, they take precedence. `PLAN.md` itself stays unedited until the user applies them or authorizes Adrian to.
+- Open questions Q-A to Q-E: the user takes Arthur's recommended defaults (ARCH-001 §6):
+  - Q-A: a deposit sent with the wrong amount, whose proof is rejected, is returned in full, manually, and logged in the runbook.
+  - Q-B: a `confirmed` booking more than 7 days past its service date goes on the review list; an admin places it on hold and resolves it.
+  - Q-C: build the admin date-change action (in B7).
+  - Q-D: the fee and cancel-fee rates are not editable in the pilot admin UI.
+  - Q-E: a provider may mark a job done only from the booking's start time.
+- Q-F: the GitHub repository is private (the user's confirmation).
+- The user's priority: a published, live Works For You site (customer side and admin portal).
+
+### DEC-009: Legal, GCash account and money questions are owned by the user
+- Date and source: 2026-12-06, the user, directly
+- Status: **Approved**
+- The user will settle question 9 (holding client money), the GCash account type and its limits, and question 1 (late-cancel split) with the client. Engineering does not wait for them.
+- The C8 gate is unchanged: no real money moves in production until the user signs off.
+
 ## Pending approval
 
-### P-001: A minimal backend test harness in Phase A
-- Proposed by: the workspace setup (finding C3 in `TASKS.md`), on 2026-12-06
+### P-007: Bring the deployment forward to a staging site
+- Proposed by: Adrian, on 2026-12-06, after the user made "published and live" the priority
 - Status: **Proposed**
-- Problem: Phase A Verify requires a backend test for A1 and CI that runs backend tests against MySQL. The harness, however, is scheduled as B3 (Stream 4, after Stream 1).
-- Proposal: Quentin builds only the harness skeleton during Phase A: `node:test`, test-database bootstrap and migration, the `_test` guard, and the app on an ephemeral port. The B3 scenarios stay in Phase B. Victor writes the A1 test on the skeleton.
-- Effect on PLAN: none to the scope. The harness work moves forward in time. Arthur should confirm this in ARCH-001.
-
-### P-003: Phase A changes from ARCH-001 (harness guard, penalty record, Verify)
-- Proposed by: Arthur (ARCH-001 findings F1, F2, F3), on 2026-12-06
-- Status: **Proposed**
-- Confirms P-001 as needed. Adds three things:
-  - The harness guard checks `SELECT DATABASE()` on the real connection, because a worktree with no `.env` falls back to the dev database name.
-  - A2 records each penalty on its booking in a new nullable column, `booking_request.penalty_amount`. Without it, A2 has no booking to reference and the penalty balance cannot be reconciled.
-  - The Phase A Verify gains one test each for A2 to A6.
-- Effect on PLAN: §5 Phase A (A2 reworded, A10 added, Verify extended). Diff in `docs/assignments/ARCH-001.md` §5.2.
-- Needed before: Phase A starts.
-
-### P-004: Phase B changes from ARCH-001 (settings safety, reconciliation, wrapper scope, sequencing)
-- Proposed by: Arthur (ARCH-001 findings F4, F6, F8, F9, F11, F12, F13), on 2026-12-06
-- Status: **Proposed**
-- B1 keeps the rate bounds, leaves the rates out of the pilot UI, and protects changes to GCash destinations with password re-entry, a notification and an audit record.
-- B10 becomes four checks plus a cash-position report, because the single planned check compares columns that are always written together.
-- B9 covers all 60 `fetch(` call sites, not only the 46 in `src/api/`, and its wrapper part runs alone before the other frontend streams.
-- B7 lets an admin place a hold, and hold resolutions record the admin.
-- Stream 5's backend work starts after Stream 4's core money scenarios. Streams 6 and 8 do not run together.
-- Effect on PLAN: §5 Phase B and §8. Diffs in `docs/assignments/ARCH-001.md` §5.3 and §5.5.
-- Needed before: Phase B starts.
-
-### P-005: Launch and risk changes from ARCH-001 (legal timing, hardening, deferrals)
-- Proposed by: Arthur (ARCH-001 findings F5, F10, F12, F14, F16), on 2026-12-06
-- Status: **Proposed**
-- Question 9 (legal) is asked at the start of Phase A, with the GCash account type and limits. C8 stays the gate.
-- Phase C adds a least-privilege database user, a `JWT_SECRET` strength check, a health check that can fail, a second UAT booking through the refund path, a runbook and two C8 gates.
-- §7 gains four deferred rows. §9 gains three risks and replaces the off-platform row.
-- Effect on PLAN: §2, §5 Phase C, §7, §9. Diffs in `docs/assignments/ARCH-001.md` §5.1, §5.4 and §5.6.
-- Needed before: the legal question, now. The rest, before Phase C.
-
-### P-006: New open questions for PLAN §2 from ARCH-001
-- Proposed by: Arthur (ARCH-001 §6), on 2026-12-06
-- Status: **Proposed** (the questions themselves are **Open**)
-- Q-A: how money from a wrong-amount transfer is returned after a rejected proof.
-- Q-B: what happens to the deposit when a provider never marks a confirmed job done.
-- Q-C: build the admin date edit that decision D20 assumes, or use cancel and rebook in the pilot.
-- Q-D: whether the fee and cancel-fee rates are editable in the pilot admin UI.
-- Q-E: whether a provider may mark a job done before its start time on the service date.
-- Q-F: whether the GitHub repository is private.
-- Effect on PLAN: adds questions 14 to 18 to §2 "Still open". Q-F is a fact to confirm, not a PLAN question. Recommended defaults are in `docs/assignments/ARCH-001.md` §6.
-- Needed before: Q-C and Q-D before Phase B. Q-A, Q-B and Q-E before launch.
+- Today Stream 10 (deployment, C1–C7) waits for the Phase B Verify before anything is hosted.
+- Proposal: once Stream 2 merges, Miles deploys `main` to a staging host (C1, C2 and the backups in C3). This runs in parallel with Phase B and uses no real money. Every later merge is redeployed there, so launch becomes a switch rather than a project. The production launch keeps its gates (B Verify, C8 and C9).
+- Needs from the user: the host (PLAN §2 question 7, default: one VPS with MySQL and a reverse proxy) and a domain or subdomain for staging.
+- Arthur reviews the staging setup before the first deploy.
