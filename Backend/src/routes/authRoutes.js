@@ -22,6 +22,7 @@ const makeLimiter = (windowMs, max, message) =>
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: message },
+    skip: () => process.env.NODE_ENV === "test",
   });
 
 const loginLimiter = makeLimiter(15 * 60 * 1000, 5, "Too many login attempts. Please try again later.");
