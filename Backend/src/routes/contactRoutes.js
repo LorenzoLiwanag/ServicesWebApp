@@ -15,6 +15,7 @@ const contactLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many requests. Please try again later." },
+  skip: () => process.env.NODE_ENV === "test",
 });
 
 // Public — no auth, but rate limited
