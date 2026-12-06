@@ -66,7 +66,6 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 
 | File or path | Locked by | Since |
 |---|---|---|
-| `Database.js` (SSL option), `render.yaml`, `deploy/render/**`, `app.js` (`trust proxy` only, on top of LIVE1) | HOST5 | 2026-12-06 |
 
 ## 6. Assignments
 
@@ -80,7 +79,8 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | HOST2 | TiDB query fixes T3–T5 / Stream 1 | Victor | Derek | `s1/HOST2-tidb-queries` | **Merged** (QA PASS `4215b31`). The real-TiDB run is HOST-1 item 7 |
 | HOST3 | Proofs in DB, migration 016 | Victor | Derek | `s1/HOST3-proofs-in-db` | **Merged** (QA PASS `dee7edd`). The 5 MB row on TiDB is checked in HOST6 |
 | HOST4 | Split ALTERs in 004–006 (DEC-013) | Derek | Quentin | `s3/HOST4-split-alters` | **Merged** (QA PASS `069f514`). Start TiDB Cloud from an empty database |
-| HOST5 | Render config, data copy, user guide | Miles | Arthur, Quentin | `s10/HOST5-render-config` (from LIVE1) / `.claude/worktrees/HOST5` | **Ready for QA** (`8bafe00`; Arthur's must-fixes done) |
+| HOST5 | Render config, data copy, user guide | Miles | Arthur, Quentin | `s10/HOST5-render-config` | **Merged** `6be8fd2` (QA PASS `db02840`). Not yet proven on real TiDB or Render |
+| HOST7 | Go live on Render | Miles | Quentin | `s10/HOST7-go-live` / `.claude/worktrees/HOST7` | **In progress** (steps 1–2; step 3 after HOST6) |
 | HOST6 | Suite on real TiDB Cloud (HOST-1 item 7) | Quentin | Derek | `s4/HOST6-tidb-run` / `.claude/worktrees/HOST6` | **Queued** after the HOST5 QA |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
 | A3 | Phase A / A3 / Stream 2 | Miles | Derek (security) | `s2/A3-admin-script` | **Merged** `edc40e1` (QA PASS). `npm test` on main: 16/16. C8 note: run `create-admin` with `NODE_ENV=production` |
@@ -106,7 +106,7 @@ In Phase B, Stream 7 (Reviews) and Stream 4 can start in parallel once Stream 1 
 | Worktree | Branch | Owner | Note |
 |---|---|---|---|
 | `.claude/worktrees/kind-almeida-e91d14` | `claude/kind-almeida-e91d14` | (older) | Has uncommitted work. **Do not touch** |
-| `.claude/worktrees/HOST5` | `s10/HOST5-render-config` | Miles | branched from LIVE1 |
+| `.claude/worktrees/HOST7` | `s10/HOST7-go-live` | Miles | |
 | `.claude/worktrees/HOST6` | `s4/HOST6-tidb-run` | Quentin | |
 | `.claude/worktrees/LIVE1` | `s10/LIVE1-free-test-site` | Miles | |
 
