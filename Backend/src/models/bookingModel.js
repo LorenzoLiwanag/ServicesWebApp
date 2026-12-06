@@ -9,6 +9,14 @@ import {
   MAX_TOTAL,
 } from "../utils/money.js";
 
+// One column of the booking's latest payment row of a kind. A select-list
+// subquery, because TiDB rejects subqueries inside ON (HOST-1 T3). "Latest" is
+// created_at, then id: TiDB ids need not grow in commit order (T5).
+const latestPayment = (kind, column) => `(
+    SELECT bp.${column} FROM booking_payment bp
+    WHERE bp.booking_request_id = br.id AND bp.kind = '${kind}'
+    ORDER BY bp.created_at DESC, bp.id DESC LIMIT 1)`;
+
 const BOOKING_SELECT = `
   SELECT
     br.id AS bookingId,
@@ -37,11 +45,11 @@ const BOOKING_SELECT = `
     br.hold_reason AS holdReason,
     br.hold_resolution AS holdResolution,
     br.held_by AS heldBy,
-    dep.status AS depositStatus,
-    dep.note AS depositNote,
-    po.amount AS payoutAmount,
-    po.gcash_reference AS payoutReference,
-    rf.gcash_reference AS refundReference,
+    ${latestPayment("deposit", "status")} AS depositStatus,
+    ${latestPayment("deposit", "note")} AS depositNote,
+    ${latestPayment("payout", "amount")} AS payoutAmount,
+    ${latestPayment("payout", "gcash_reference")} AS payoutReference,
+    ${latestPayment("refund", "gcash_reference")} AS refundReference,
     ps.id AS serviceId,
     ps.title AS serviceTitle,
     ps.pricing_type AS pricingType,
@@ -61,12 +69,6 @@ const BOOKING_SELECT = `
   JOIN users c ON br.client_id = c.id
   JOIN users p ON br.provider_id = p.id
   JOIN provider_profile pp ON br.provider_id = pp.provider_id
-  LEFT JOIN booking_payment dep ON dep.id =
-    (SELECT MAX(id) FROM booking_payment WHERE booking_request_id = br.id AND kind = 'deposit')
-  LEFT JOIN booking_payment po ON po.id =
-    (SELECT MAX(id) FROM booking_payment WHERE booking_request_id = br.id AND kind = 'payout')
-  LEFT JOIN booking_payment rf ON rf.id =
-    (SELECT MAX(id) FROM booking_payment WHERE booking_request_id = br.id AND kind = 'refund')
 `;
 
 const MONEY_FIELDS = [
@@ -196,9 +198,7 @@ export const createBooking = async ({
 export const loadBooking = async (conn, bookingId, { lock = false } = {}) => {
   const [rows] = await conn.execute(
     `SELECT br.*,
-       (SELECT bp.status FROM booking_payment bp
-        WHERE bp.booking_request_id = br.id AND bp.kind = 'deposit'
-        ORDER BY bp.id DESC LIMIT 1) AS deposit_status,
+       ${latestPayment("deposit", "status")} AS deposit_status,
        br.scheduled_start < NOW() + INTERVAL 24 HOUR AS is_late,
        DATE(br.scheduled_start) <= CURDATE() AS service_day_reached,
        br.deposit_due_at <= NOW() AS deposit_overdue
