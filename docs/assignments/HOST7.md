@@ -55,4 +55,18 @@
 
 ---
 
-## QA verdict: PENDING
+## QA verdict: PASS (interim: build fix; full HOST7 verdict after deploy)
+
+- **Reviewer / date:** Quentin, 2026-12-06. Fast check, as Adrian asked: no probes, no deploy.
+- **Branch @ commit:** `s10/HOST7-go-live` @ `c43c775`, compared with `main` (merge base `4433e33`).
+
+| Check | Result |
+|---|---|
+| Nothing else changed | `git diff main...s10/HOST7-go-live --name-only`: exactly `render.yaml`, `deploy/render/README.md` and `docs/assignments/HOST7.md`. No code, no migrations, no tests. The README change is wording only: Part 1 (TiDB) is replaced by "already done, skip", and the intro says two sign-ups, about 20 minutes. |
+| `buildCommand` is a single line | Parsed the YAML (js-yaml): the folded `>-` scalar gives **0 newline characters**, 282 characters, six parts joined by ` && `: `cd Backend && npm ci --omit=dev && cd ../services-web-app && npm ci --include=dev && printf '…' > .env.production.local && CI=false npm run build`. The `\n` inside the `printf` string stay literal, as intended. Dropping `set -e` is safe, because `&&` stops at the first failure. |
+| Valid against Render's schema | Render's own JSON Schema (2020-12), Ajv 8: **valid**. Control with `region: mars`: rejected, so the check can fail. |
+| Runs on a clean `git archive` | `git archive s10/HOST7-go-live` extracted to an empty folder, then the parsed command run in `bash` from its root: **exit 0** in 34 s. Backend `npm ci --omit=dev` added 106 packages, frontend `npm ci --include=dev` added 1,321, and the build says "Compiled with warnings. The build folder is ready to be deployed." `build/index.html` exists, 0 source maps, the bundle contains `TEST SITE - DO NOT PAY`, and `.env.production.local` has the four expected lines. |
+
+**Defects:** none.
+
+**Not covered (that is the full verdict after the deploy):** Render's own build and start commands and its Node version; the start command, `TRUST_PROXY`, the Render URL smoke test and UptimeRobot (HOST7 steps 3 and 4); the data copy to TiDB. My local run used Node 24, and the Blueprint pins `NODE_VERSION=22` (Arthur: either is fine).
