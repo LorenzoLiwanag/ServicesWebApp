@@ -66,7 +66,6 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 
 | File or path | Locked by | Since |
 |---|---|---|
-| `bookingModel.js` (`BOOKING_SELECT`, `loadBooking`), `messageModel.js` (`getConversationsForUser`), `Backend/test/host2*` | HOST2 | 2026-12-06 |
 | `Database.js` (SSL option), `render.yaml`, `deploy/render/**`, `app.js` (`trust proxy` only, on top of LIVE1) | HOST5 | 2026-12-06 |
 
 ## 6. Assignments
@@ -78,7 +77,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | A1A5 | Phase A / A1 + A5 / Stream 1 | Victor | Derek (A5 review) | `s1/A1A5-provider-and-role` (worktree deregistered) | **Merged** `c8beeac` (QA PASS `a8f944a`). `npm test` on main: 12/12 |
 | A6A4 | Phase A / A6 + A4 / Stream 1 | Victor | Derek | `s1/A6A4-reset-and-reference` | **Merged** (QA PASS). Migration 014 is not yet applied to `swa_staging`: back up, run Derek's duplicate query, then migrate before the next local restart |
 | HOST-1 | Free-hosting design | Arthur | none | none (read-only) | **Done** (advisory). Render free + TiDB Starter; P-008 awaits the user |
-| HOST2 | TiDB query fixes T3–T5 / Stream 1 | Victor | Derek | `s1/HOST2-tidb-queries` / `.claude/worktrees/HOST2` | **In QA** (handoff `74f7113`; Derek, then Quentin) |
+| HOST2 | TiDB query fixes T3–T5 / Stream 1 | Victor | Derek | `s1/HOST2-tidb-queries` | **Merged** (QA PASS `4215b31`). The real-TiDB run is HOST-1 item 7 |
 | HOST3 | Proofs in DB, migration 016 | Victor | Derek | `s1/HOST3-proofs-in-db` / `.claude/worktrees/HOST3` | **Ready for QA** (rebased on main, head `479fa77`; Derek PASS) |
 | HOST4 | Split ALTERs in 004–006 (DEC-013) | Derek | Quentin | `s3/HOST4-split-alters` | **Merged** (QA PASS `069f514`). Start TiDB Cloud from an empty database |
 | HOST5 | Render config, data copy, user guide | Miles | Arthur, Quentin | `s10/HOST5-render-config` (from LIVE1) / `.claude/worktrees/HOST5` | **Ready for QA** (`8bafe00`; Arthur's must-fixes done) |
@@ -106,7 +105,6 @@ In Phase B, Stream 7 (Reviews) and Stream 4 can start in parallel once Stream 1 
 | Worktree | Branch | Owner | Note |
 |---|---|---|---|
 | `.claude/worktrees/kind-almeida-e91d14` | `claude/kind-almeida-e91d14` | (older) | Has uncommitted work. **Do not touch** |
-| `.claude/worktrees/HOST2` | `s1/HOST2-tidb-queries` | Victor | |
 | `.claude/worktrees/HOST5` | `s10/HOST5-render-config` | Miles | branched from LIVE1 |
 | `.claude/worktrees/LIVE1` | `s10/LIVE1-free-test-site` | Miles | |
 
