@@ -71,7 +71,7 @@
   - Rows written before 016 keep `proof_data` NULL until HOST5's copy script runs.
 - Decisions requiring approval (architecture or business): none. Note for the user: database backups now contain payment proofs (rule 6), so they need the same care as the proofs themselves.
 - New dependencies: none.
-- Commits and branch: `s1/HOST3-proofs-in-db`, **rebased onto `main` at `be8dbef` (A6A4 merged)**. The hashes changed in the rebase: `8d1cec5` (migration, code, tests), `5594c74` (QA-1 sendFile root), `58ebd4e` (`PAYMENT_PROOF_DIR` and the temp-folder test), `f520523` (access check in the WHERE), plus handoff and review commits.
+- Commits and branch: `s1/HOST3-proofs-in-db`, **rebased onto `main` at `0e3cb1c` (A6A4 and HOST2 merged)**: `46b702c` (migration, code, tests), `a424e33` (QA-1 sendFile root), `0745c9d` (`PAYMENT_PROOF_DIR` and the temp-folder test), `e80031f` (access check in the WHERE), plus handoff and review commits. The rebase onto HOST2 had no conflicts. `npm test` gives `15 migrations applied`, `tests 28, pass 28, fail 0`, and `money.js` passes.
   - Rebase conflict in `submitDeposit`: I kept A6A4's `try/catch` that maps the 014 unique-index `ER_DUP_ENTRY` to the 400, and added `proof_data` to its INSERT. `proofData` defaults to `null`, because A6A4's A4 test calls the model without it and mysql2 rejects `undefined` binds. After the rebase, `npm test` gives `15 migrations applied` (001–014 and 016), `tests 25, pass 25, fail 0`, and `money.js` passes.
 - Recommended next steps: Derek reviews 016 and the stream, Quentin verifies on MySQL and on TiDB (5 MB row), then merge after A6A4 and HOST2, rebased. Then HOST5 copies the old files, and after that the fallback can be removed.
 
