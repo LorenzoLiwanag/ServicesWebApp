@@ -1,4 +1,6 @@
-const BASE_URL = "http://localhost:3000/api/admin";
+import { API_BASE_URL } from "../config/api.js";
+
+const BASE_URL = `${API_BASE_URL}/api/admin`;
 
 const authHeaders = () => {
   const token = localStorage.getItem("token");

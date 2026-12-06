@@ -1,4 +1,6 @@
-const API = process.env.REACT_APP_API_BASE_URL || "http://localhost:3000";
+import { API_BASE_URL } from "../config/api.js";
+
+const API = API_BASE_URL;
 
 const parseJSON = async (res) => {
   try {

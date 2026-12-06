@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import "../../styles/provider-mode/providerServicesWidget.css";
+import { API_BASE_URL } from "../../config/api.js";
 
-const API_BASE = "http://localhost:3000";
+const API_BASE = API_BASE_URL;
 
 const EMPTY_FORM = {
   categoryId: "",

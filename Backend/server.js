@@ -9,7 +9,7 @@ const PAYMENT_JOB_INTERVAL_MS = 5 * 60 * 1000;
 const runJobsSafely = () =>
   runPaymentJobs().catch((err) => console.error("Payment jobs failed:", err));
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 const startServer = async () => {
   if (!process.env.JWT_SECRET) {
@@ -21,7 +21,8 @@ const startServer = async () => {
     await database.query("SELECT 1");
     console.log("Database connected successfully");
 
-    app.listen(PORT, () => {
+    // HOST=127.0.0.1 keeps the tunnelled site off the LAN; unset keeps the old behaviour.
+    app.listen(PORT, process.env.HOST || undefined, () => {
       console.log(`Server is running on port ${PORT}`);
     });
 
