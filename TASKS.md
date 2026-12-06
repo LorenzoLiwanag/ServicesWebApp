@@ -2,7 +2,7 @@
 
 Adrian is the only editor. The phase scope comes from `PLAN.md` §5 and the streams from §8. This file only tracks status, so it does not repeat them.
 
-Last updated: 2026-12-06 (Adrian). Free always-on hosting designed (HOST-1, P-008 awaiting the user). Active: LIVE1 (QA), A3 (QA), A6A4 (014 split, then QA), HOST2.
+Last updated: 2026-12-06 (Adrian). Moving the test site to always-on free hosting (DEC-013). Active: HOST2 (Victor), HOST4 (Derek), HOST5 (Miles); QA queue: LIVE1, A3, A6A4.
 
 ## 1. Phase gates
 
@@ -70,6 +70,8 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | `Backend/package.json` (`scripts`) | A3 (keep A10's `test` script when rebasing) | 2026-12-06 |
 | `emailService.js` (`sendPasswordResetEmail`), `authController.js` (reset handler) and its token model or service, `paymentModel.js` (`submitDeposit`), migration `014_*.sql`, `Backend/test/a6*` and `a4*` | A6A4 | 2026-12-06 |
 | `bookingModel.js` (`BOOKING_SELECT`, `loadBooking`), `messageModel.js` (`getConversationsForUser`), `Backend/test/host2*` | HOST2 | 2026-12-06 |
+| `migrations/004_*`, `005_*`, `006_*`, `ARCHITECTURE.md` (one line) | HOST4 | 2026-12-06 |
+| `Database.js` (SSL option), `render.yaml`, `deploy/render/**`, `app.js` (`trust proxy` only, on top of LIVE1) | HOST5 | 2026-12-06 |
 | `Backend/app.js`, `Backend/server.js`, the 13 frontend files with a hardcoded API URL (see LIVE1 brief), new `services-web-app/src/config/api.js`, `deploy/local-tunnel/**` | LIVE1 | 2026-12-06 |
 
 ## 6. Assignments
@@ -82,6 +84,9 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | A6A4 | Phase A / A6 + A4 / Stream 1 | Victor | Derek (review) | `s1/A6A4-reset-and-reference` / `.claude/worktrees/A6A4` | **In QA** (handoff `d1aa9df`; Derek PASS `f4f07d5`, Quentin next). Run the duplicate-check query on dev and staging before 014 is applied there |
 | HOST-1 | Free-hosting design | Arthur | none | none (read-only) | **Done** (advisory). Render free + TiDB Starter; P-008 awaits the user |
 | HOST2 | TiDB query fixes T3–T5 / Stream 1 | Victor | Derek | `s1/HOST2-tidb-queries` / `.claude/worktrees/HOST2` | **In progress** (after the A6A4 014 split) |
+| HOST3 | Proofs in DB, migration 016 | Victor | Derek | `s1/HOST3-proofs-in-db` (created after HOST2 merges) | **Brief** (queued) |
+| HOST4 | Split ALTERs in 004–006 (DEC-013) | Derek | Quentin | `s3/HOST4-split-alters` / `.claude/worktrees/HOST4` | **In progress** |
+| HOST5 | Render config, data copy, user guide | Miles | Arthur, Quentin | `s10/HOST5-render-config` (from LIVE1) / `.claude/worktrees/HOST5` | **In progress** |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
 | A3 | Phase A / A3 / Stream 2 | Miles | Derek (security review) | `s2/A3-admin-script` / `.claude/worktrees/A3` | **In QA** (Derek security review, then Quentin) |
 | LIVE1 | DEC-011 / C1 subset / Stream 10 | Miles | Arthur (risk review), Quentin (QA) | `s10/LIVE1-free-test-site` / `.claude/worktrees/LIVE1` | **LIVE** at the tunnel URL (handoff `1621b43`); **In QA** (Quentin). Runs from the LIVE1 worktree without A1A5; redeploy from main after merge |
@@ -108,6 +113,8 @@ In Phase B, Stream 7 (Reviews) and Stream 4 can start in parallel once Stream 1 
 | `.claude/worktrees/kind-almeida-e91d14` | `claude/kind-almeida-e91d14` | (older) | Has uncommitted work. **Do not touch** |
 | `.claude/worktrees/A6A4` | `s1/A6A4-reset-and-reference` | Victor | |
 | `.claude/worktrees/HOST2` | `s1/HOST2-tidb-queries` | Victor | |
+| `.claude/worktrees/HOST4` | `s3/HOST4-split-alters` | Derek | |
+| `.claude/worktrees/HOST5` | `s10/HOST5-render-config` | Miles | branched from LIVE1 |
 | `.claude/worktrees/A3` | `s2/A3-admin-script` | Miles | |
 | `.claude/worktrees/LIVE1` | `s10/LIVE1-free-test-site` | Miles | |
 
