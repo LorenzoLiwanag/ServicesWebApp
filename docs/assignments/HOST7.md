@@ -35,7 +35,12 @@
 
 ## Handoff (written by the owner)
 
-- Summary (interim, steps 1 and 2 done; steps 3 and 4 not started):
+- **Step 3 done (data moved to TiDB, counts only):**
+  - `prepare-tidb.mjs`: `swa_live` created, migrations 001–014 and 016 applied (no 015 exists).
+  - `copy-staging-to-tidb.mjs --proofs <main uploads/payment-proofs>`: all rows added, none skipped, none failed. Rows now in TiDB (source = target): users 19, service_category 8, provider_profile 6, provider_service 6, booking_request 5, booking_payment 4, notification 47; contact_inquiry, conversation, message, password_reset_tokens 0.
+  - Proofs: 4 copied into `proof_data`, 0 already there, 0 not found.
+  - No secret, email or proof path printed. `swa_staging` was only read.
+- Summary (interim, steps 1 and 2 done; step 4 not started):
   - **Step 1, guide:** `deploy/render/README.md` Part 1 now says the TiDB database and `tidb.env` are already done and to skip it (never regenerate the TiDB password; keep `tidb.env`); the intro now says two sign-ups. Commit `d7a1019` on `s10/HOST7-go-live`. No control characters in `deploy/`, `render.yaml` or `docs/assignments/`.
   - **Step 2, local site on current main:**
     - Backup of `swa_staging` first (`backup-staging.ps1`, 37 KB, last of the 14 kept).
