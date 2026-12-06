@@ -111,6 +111,13 @@ Business and payment decisions already live elsewhere and are not repeated here:
   4. The free-tier limits in HOST-1 §5: not a production host, possible restarts, monthly quotas, no outbound SMTP.
 - The user asked an agent to do the sign-ups on their computer. This session has no computer-control tool, so the user does the sign-ups with Sign in with GitHub, following `deploy/render/README.md`.
 
+### DEC-014: Quick UI fixes now; hide ratings until reviews exist
+- Date and source: 2026-12-06, the user, directly
+- Status: **Approved**
+- Sofia's UI audit (`docs/audits/UI-AUDIT-2026-12-06.md`) §6 items 1–9 go ahead now (assignment UI1).
+- C7: star ratings and "Leave Review" stay hidden until B4 (reviews) ships.
+- The full redesign or design-system phase is a separate, later decision.
+
 ## Pending approval
 
 (none)

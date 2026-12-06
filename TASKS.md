@@ -66,6 +66,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 
 | File or path | Locked by | Since |
 |---|---|---|
+| `services-web-app/src/**`, `services-web-app/public/**` | UI1 | 2026-12-06 |
 
 ## 6. Assignments
 
@@ -81,6 +82,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | HOST4 | Split ALTERs in 004–006 (DEC-013) | Derek | Quentin | `s3/HOST4-split-alters` | **Merged** (QA PASS `069f514`). Start TiDB Cloud from an empty database |
 | HOST5 | Render config, data copy, user guide | Miles | Arthur, Quentin | `s10/HOST5-render-config` | **Merged** `6be8fd2` (QA PASS `db02840`). Not yet proven on real TiDB or Render |
 | HOST7 | Go live on Render | Miles | Quentin | `s10/HOST7-go-live` / `.claude/worktrees/HOST7` | **In progress**: steps 1–2 done, step 3 (data copy) going. `main` pushed to GitHub `4433e33` |
+| UI1 | Quick UI fixes (audit §6 items 1–9), DEC-014 | Sofia | Quentin | `s7/UI1-quick-fixes` / `.claude/worktrees/UI1` | **In progress** |
 | HOST6 | Suite on real TiDB Cloud | Quentin | Derek | `s4/HOST6-tidb-run` | **Merged** (QA PASS `79c9bc7`) |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
 | A3 | Phase A / A3 / Stream 2 | Miles | Derek (security) | `s2/A3-admin-script` | **Merged** `edc40e1` (QA PASS). `npm test` on main: 16/16. C8 note: run `create-admin` with `NODE_ENV=production` |
@@ -107,6 +109,7 @@ In Phase B, Stream 7 (Reviews) and Stream 4 can start in parallel once Stream 1 
 |---|---|---|---|
 | `.claude/worktrees/kind-almeida-e91d14` | `claude/kind-almeida-e91d14` | (older) | Has uncommitted work. **Do not touch** |
 | `.claude/worktrees/HOST7` | `s10/HOST7-go-live` | Miles | |
+| `.claude/worktrees/UI1` | `s7/UI1-quick-fixes` | Sofia | |
 | `.claude/worktrees/LIVE1` | `s10/LIVE1-free-test-site` | Miles | |
 
 ## 9. Follow-ups logged (not scheduled)
