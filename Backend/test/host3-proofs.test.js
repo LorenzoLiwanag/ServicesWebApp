@@ -2,19 +2,27 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { db, createUser, seedBasics, startApp } from "./helpers.js";
 
-const PROOF_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../uploads/payment-proofs");
-const proofFiles = () => (fs.existsSync(PROOF_DIR) ? fs.readdirSync(PROOF_DIR).length : 0);
+// The proof folder for this file only: a fresh temp folder whose own name starts
+// with a dot, so the disk fallback is tested under a dot-folder (QA-1). The real
+// uploads/payment-proofs is never touched. The controller reads
+// PAYMENT_PROOF_DIR per request, so setting it here (after the imports) works.
+const PROOF_DIR = fs.mkdtempSync(path.join(os.tmpdir(), ".dot-swa-host3-"));
+process.env.PAYMENT_PROOF_DIR = PROOF_DIR;
+const proofFiles = () => fs.readdirSync(PROOF_DIR).length;
 
 let app, who;
 before(async () => {
   app = await startApp();
   who = await seedBasics();
 });
-after(() => app.close());
+after(async () => {
+  await app.close();
+  fs.rmSync(PROOF_DIR, { recursive: true, force: true });
+});
 
 // An accepted booking waiting for a 250.00 deposit, due tomorrow.
 const acceptedBooking = async () => {
@@ -60,7 +68,7 @@ const fiveMbPng = () => {
   return bytes;
 };
 
-test("HOST3: a 5 MB proof round-trips byte for byte from the database, with no file on disk", async () => {
+test("HOST3: a 5 MB proof round-trips byte for byte from the database, with no file in the proof folder", async () => {
   const booking = await acceptedBooking();
   const bytes = fiveMbPng();
   const filesBefore = proofFiles();
@@ -110,12 +118,11 @@ test("HOST3: the magic-byte check still rejects a non-image", async () => {
 });
 
 test("HOST3: an old row with no proof_data is served from disk, even under a dot-folder (QA-1)", async () => {
-  // A synthetic file, not a real proof. In a worktree PROOF_DIR sits under
-  // .claude/, which a joined absolute path made sendFile refuse.
+  // A synthetic file in the temp .dot- folder; a joined absolute path made
+  // sendFile refuse anything under a dot-folder.
   const booking = await acceptedBooking();
   const fileName = `${crypto.randomUUID()}.png`;
   const bytes = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), crypto.randomBytes(256)]);
-  fs.mkdirSync(PROOF_DIR, { recursive: true });
   fs.writeFileSync(path.join(PROOF_DIR, fileName), bytes);
   try {
     const [result] = await db.execute(

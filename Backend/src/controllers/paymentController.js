@@ -24,8 +24,10 @@ import { sendError } from "../utils/http.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // Read-only now: proofs uploaded before migration 016 (see the fallback in
-// streamDepositProof). Outside any static directory.
-const PROOF_DIR = path.resolve(__dirname, "../../uploads/payment-proofs");
+// streamDepositProof). Outside any static directory. PAYMENT_PROOF_DIR
+// overrides it; it is read per request so a test can point it elsewhere.
+const proofDir = () =>
+  process.env.PAYMENT_PROOF_DIR || path.resolve(__dirname, "../../uploads/payment-proofs");
 
 const getUserId = (req) => Number(req.userId);
 
@@ -92,10 +94,10 @@ export const streamDepositProof = async (req, res) => {
       return res.type(path.extname(proof.proofPath)).send(proof.proofData);
     }
     // ponytail: disk fallback for proofs uploaded before migration 016. Remove it,
-    // with PROOF_DIR, once HOST5's copy script has filled proof_data everywhere.
+    // with proofDir, once HOST5's copy script has filled proof_data everywhere.
     // `root` keeps send's dotfile check to the file name: a joined absolute path
     // under a dot-folder (e.g. .claude/worktrees) was silently refused (QA-1).
-    res.sendFile(path.basename(proof.proofPath), { root: PROOF_DIR }, (err) => {
+    res.sendFile(path.basename(proof.proofPath), { root: proofDir() }, (err) => {
       if (err && !res.headersSent) res.status(404).json({ message: "Proof file is missing" });
     });
   } catch (err) {
