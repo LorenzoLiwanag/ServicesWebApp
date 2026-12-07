@@ -40,7 +40,7 @@
   outline-offset: 2px;
 }
 
-.ap-stat-card--urgent {
+.ap-stat-card.ap-stat-card--urgent {
   border-color: #f59e0b;
   background: #fffbeb;
 }
