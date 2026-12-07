@@ -32,13 +32,13 @@ The user and their grand orchestrator talk to **Adrian**. Adrian assigns work to
 
 | Name | Role | Model | Effort | Orca chat session ID |
 |---|---|---|---|---|
-| Adrian | Project Orchestrator | claude-opus-5-5 | high | `25ca7abf-3156-4b44-8878-9b72628feafd` |
-| Arthur | Principal Architect | claude-fable-5-2 | high | `f34488f3-4553-49a7-bfbe-3a9c2cdff439` |
-| Victor | Core Backend Engineer | claude-opus-5-5 | high | `213f1dc8-2c84-4b71-8ec7-143d069cd60f` |
-| Sofia | Frontend & Features Engineer | claude-sonnet-5-5 | medium (high on request) | `0d6dfcf3-5526-4751-ae5a-6caa80e5f805` |
-| Derek | Database & Security Engineer | claude-opus-5-5 | high | `067aa152-289b-4577-9f37-4d2cee67e248` |
-| Quentin | QA & Reliability Engineer | claude-sonnet-5-5 | high (financial, integration and security work) | `0dca2bed-869a-40a5-b389-94aa15446aeb` |
-| Miles | DevOps & Integrations Engineer | claude-sonnet-5-5 | medium (high on request) | `49bede48-4179-4c5f-bdaf-e7d7b93f0184` |
+| Adrian | Project Orchestrator | claude-opus-5-5 | high | `cb51f04f-5999-430a-b5a4-e50bd8bf0dff` |
+| Arthur | Principal Architect | claude-fable-5-2 | high | `fcf022c6-5e60-4900-b9fe-b9cd9db20bcc` |
+| Victor | Core Backend Engineer | claude-opus-5-5 | high | `ce97f744-5aa0-4b1e-8609-ffabcaf39e35` |
+| Sofia | Frontend & Features Engineer | claude-sonnet-5-5 | medium (high on request) | `0a273ea8-c287-44cd-8ded-452c03f9ac3b` |
+| Derek | Database & Security Engineer | claude-opus-5-5 | high | `7b7ed9e3-27f3-47bf-bb00-33a8f0275920` |
+| Quentin | QA & Reliability Engineer | claude-sonnet-5-5 | high (financial, integration and security work) | `22b746f7-caa9-4778-80c5-14f2a898776d` |
+| Miles | DevOps & Integrations Engineer | claude-sonnet-5-5 | medium (high on request) | `59038725-5034-482f-afd6-ff9451c96af8` |
 | scout | Temporary Haiku helper (native subagent, not a team member) | claude-haiku-5-5 | default | none |
 
 Adrian keeps this table current. If a session is replaced, Adrian updates its ID.
@@ -51,7 +51,7 @@ The verified mechanism is the Orca CLI (see `DECISIONS.md` DEC-002):
 orca agent send <session-id> "<message>" --json
 ```
 
-- Start every message with `[From <Name> <your-session-id>]`, then the assignment ID, then the subject. Example: `[From Adrian 25ca7abf-3156-4b44-8878-9b72628feafd] A1: assignment ready, read docs/assignments/A1.md`. Your own ID is in `$ORCA_AGENT_SESSION_ID`.
+- Start every message with `[From <Name> <your-session-id>]`, then the assignment ID, then the subject. Example: `[From Adrian cb51f04f-5999-430a-b5a4-e50bd8bf0dff] A1: assignment ready, read docs/assignments/A1.md`. Your own ID is in `$ORCA_AGENT_SESSION_ID`.
 - To reply, send to the session ID in the incoming header. To find anyone else, use the Read tool on `CLAUDE.md` §2, because the copy loaded when your session started can be out of date. Never send to a placeholder ID.
 - Run `orca` from PowerShell when the text starts with `/`. Git Bash rewrites a leading `/` into a Windows path.
 - Adrian may change a chat's effort for one assignment by sending the text `/effort high` (or `/effort medium`) to it. This is verified on 2026-12-06 and lasts for that session only.
