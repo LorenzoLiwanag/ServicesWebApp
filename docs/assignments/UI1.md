@@ -90,4 +90,27 @@
 
 ---
 
-## QA verdict: PENDING
+## QA verdict: PASS
+
+- **Reviewer / date:** Quentin, 2026-12-06
+- **Branch @ commit:** `s7/UI1-quick-fixes` @ `46083c5` (base `3894d5c`, which is `main` at the time). Frontend only: `git diff main...HEAD` touches `services-web-app/src`, `services-web-app/public` and this file. No backend, `render.yaml` or `deploy/` file.
+
+| Check | Result |
+|---|---|
+| Unit tests | `CI=true npx react-scripts test --watchAll=false --testMatch "<abs path>/src/**/*.test.{js,jsx}"`: 3 suites, **8 of 8 pass**. The assertions are literal strings (`₱2,500.00`, `₱45.00/hr`, a Manila day rollover, and the start-time boundary). |
+| Build | `CI=false npm run build`: compiles. Its one warning (`ProviderServicesWidget.jsx:187`, `loadServices` dependency) is the same on `main`, as the handoff says. |
+| **My own end-to-end run** (not Sofia's output) | I ran Sofia's journey script on a sandbox I built myself: a new `_test` database (migrated 001–016 plus the seed), this branch's backend on `127.0.0.1:3210`, its dev server on `127.0.0.1:3211`, and my own Chromium run. **18 of 18 steps pass, 0 console errors.** It covers: footer to privacy page, 404, svg icon and `theme-color #002554`; client registers, admin approves the user, provider adds a service, admin approves it, provider saves payout details, client finds and books it (no rating UI), provider accepts; the client sees "Pay ₱750.00 deposit by <deadline>" first, with no inner scroll, and the button focuses the upload field; admin card "1 deposit to verify" and tab badge 1, then verify; provider's "Mark as done" is disabled with "Available from Dec 20, 10:00 AM", then (start time backdated by SQL on the `_test` DB only) enabled, done, and the client confirms; admin "1 payout to send" and mark sent; provider sees "₱600.00 sent" (₱750 deposit − ₱150 fee, unchanged server math); admin Categories, Inquiries and Message Logs load; the phone-width client dashboard has no inner scroll. (My first attempt stopped at the deposit step because the script expects a PNG fixture in a folder I did not have; I added a 1x1 PNG, and nothing else changed.) |
+| No rating or review UI | Searched `src` for rating, review, star characters and "Leave Review": nothing renders. What remains is dead data code: `avgRating` and `reviewCount` mapped in `api/services.js`, a sort by them in `DashboardServiceSection` (a no-op while every service has 0 reviews), the `rating` filter state in `DashboardSearch` (no control for it), and `data/mockServices.js` (not imported). A test asserts there is no review button. |
+| Amounts | Searched for `toFixed(` and for `₱` or price interpolations: every displayed amount goes through `formatPeso` or the new `formatRate`. The helpers only format; they never change a value. No money, deadline or policy logic changed. |
+| **Sofia's flag: the UI gates "Mark as done" on the start time, the server on the service day** | **Confirmed: the UI is only stricter, and nothing breaks.** The UI disables the button while `new Date(job.scheduledStart) > now`, which is an exact-instant comparison, so it does not depend on the browser's time zone. `scheduledStart` is returned by the API (`bookingModel.js:26`). The server allows it when `DATE(scheduled_start) <= CURDATE()` (`bookingModel.js:203` and `:333`), which is from the start of the Manila service day. Every moment at which the UI enables the button is at or after the start time, hence on or after the service day, so the server also allows it. The UI therefore refuses a strict subset of what the server permits, and it can never offer an action the server then rejects. Bookings without a `scheduledStart` (legacy rows) are not gated by the UI. The journey above also showed the full path working once the start time passed. |
+
+**Defects:** none.
+
+**Observations (none blocks the merge):**
+1. **The gap is the server's, as Sofia says.** Between the start of the service day and the start time, a provider calling the API directly can still mark the job done. That alignment is a backend item for Victor, and it needs the user's confirmation of Q-E, which is still an approved default, not a confirmed decision.
+2. `ProviderUpcomingJobsWidget` still computes "you get `depositAmount − platformFee`" in the browser. It is display only and came before UI1, but it should come from the API's `payoutDue`.
+3. Dead rating code (listed above) is worth deleting when reviews (B4) are designed.
+4. The privacy page still says "Subic Bay Home Services" (branding B9), and `CI=true` builds fail on the existing lint warning on `main` too. Render uses `CI=false`.
+5. **A2 (pending-registration role and phone) is out of scope** (skipped, needs the backend), as Adrian said.
+
+**Not covered:** I did not look at the before and after screenshots as visual design, only at what the UI contains and does; the audit's other items are left for the design phase. No real browser outside Chromium, no screen reader, no check of the live site (this branch is not deployed). All sandbox servers and the sandbox database are stopped and dropped.
