@@ -2,7 +2,7 @@
 
 Adrian is the only editor. The phase scope comes from `PLAN.md` §5 and the streams from §8. This file only tracks status, so it does not repeat them.
 
-Last updated: 2026-12-07 (Adrian). Live at worksforyou.onrender.com. Product work on standby (DEC-015). Active: SWA-1 (protocol setup, docs only).
+Last updated: 2026-12-07 (Adrian). Live at worksforyou.onrender.com. Product work on standby (DEC-015). SWA-1 done; SWA-2 waits on the user.
 
 ## 0. Objectives
 
@@ -10,7 +10,8 @@ Objectives come from the user or ORCA (PROTOCOL §4). Lifecycle: received · req
 
 | ID | From | Objective | Lifecycle | Record | Next action |
 |---|---|---|---|---|---|
-| SWA-1 | ORCA (user, 2026-12-07) | Adopt PROTOCOL.md in this project (DEC-016) | independent evaluation (ORCA verifies in temporary chats) | `C:\Users\liwan\GRAND-ORCHESTRATOR\briefs\SWA-1.md` | Wait for ORCA's verdict |
+| SWA-1 | ORCA (user, 2026-12-07) | Adopt PROTOCOL.md in this project (DEC-016) | completed and verified (ORCA PASS on `ed142ec`) | `C:\Users\liwan\GRAND-ORCHESTRATOR\briefs\SWA-1.md` | None |
+| SWA-2 | ORCA (logged for the user, 2026-12-07) | Before real customers: rotate the TiDB and admin passwords, back up live data, add a restricted TiDB test user (§9) | awaiting business clarification | ORCA register | Wait for the user's decision via ORCA |
 
 ## 1. Phase gates
 
