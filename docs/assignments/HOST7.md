@@ -93,3 +93,28 @@
 **Defects:** none.
 
 **Not covered:** I did not run the failing case. I have no Node 22 here, so I did not reproduce Adrian's `Missing: yaml@2.9.1` error from npm 10. The fix rests on his diagnosis, and on my clean run under npm 11. Also not checked: that Render's `NODE_VERSION` accepts `"24"` (it should resolve to the newest 24.x, and the first deploy shows it), Render's own start command, `TRUST_PROXY`, the live smoke test and the data copy. Those stay in the full HOST7 verdict after deploy.
+
+### Full post-deploy verdict (live site `https://worksforyou.onrender.com`)
+
+**Verdict: PASS.** Reviewer: Quentin, 2026-12-06. Against Miles's handoff at `bd9bf6d`. Read-only: I registered nobody, booked nothing and changed no data. I made **one** admin login (the PC's earlier lockout block had to clear first, about 13 more minutes). Output is statuses, counts and booleans only; no secret, email or proof path was printed. The script is in my scratchpad, not the repository.
+
+| Acceptance criterion / claim | How I checked it | Result |
+|---|---|---|
+| 1. The site serves the same users, services and bookings as `swa_staging` | Read-only `SELECT`s on both databases (`swa_staging` as its restricted user, `swa_live` on TiDB over verified TLS): every table, non-generated columns except `proof_data`, ordered by id, SHA-256 of the rows | **Identical in all 11 tables**: users 19, service_category 8, provider_profile 6, provider_service 6, booking_request 5, booking_payment 4, notification 47, and 0 rows in contact_inquiry, conversation, message and password_reset_tokens. Same set of tables. Matches Miles's counts. 15 migrations recorded on live. Through the site: browse lists 6 services, admin sees 8 categories and 4 deposits. |
+| 2. The admin login from `staging-admin.txt` works | One login on the live URL | 200, role admin. All admin reads 200: categories, deposits, payouts, refunds, holds, pending users, pending services. |
+| 3. An old proof opens | Payments 1 to 4 through `/api/payments/<id>/proof` as admin | All four: 200, `image/png`, served from the database. **SHA-256 of the bytes equals the file on this PC for all four** (so the copy into `proof_data` is exact). A bad token gets 401, and an anonymous request gets 401. |
+| 4. `TRUST_PROXY` is set from evidence | Read `render.yaml` on the branch and Miles's log evidence | `TRUST_PROXY: "3"`, `LOG_XFF_COUNT` is gone, `NODE_VERSION: "24"`. The evidence is the first-deploy log (0 addresses on Render's internal `HEAD /`, 3 on a real `GET /`), which I did not see myself. Miles's check that 3 forged `X-Forwarded-For` values did not escape the login limit shows "not too high". |
+| Public site and safety | Public requests, no login | `/` 200, `/admin` 200 (SPA), `/api/health` 200, an unknown `/api/*` path 404, `http://` redirects to https (301). Anonymous admin route and anonymous proof both 401. Eight exposure probes (`/.env`, `/Backend/.env`, `/package.json`, `/render.yaml`, an uploads path, two traversal forms and the deploy README) return the SPA page or 400, and none leaks a secret. A foreign `Origin` gets no allow header (the response is a generic 500, with no stack trace). Same origin is allowed. |
+| Branch content | `git diff main...s10/HOST7-go-live` | Only `render.yaml`, `deploy/render/NOTES.md` and `docs/assignments/HOST7.md`. |
+
+**Defects:** none that block.
+
+**Observations (low, not caused by HOST7):**
+1. **No security headers.** The site sends no `Strict-Transport-Security` and no `X-Content-Type-Options` on pages, and the server header is Cloudflare's. http to https redirects work, and the proof route sets its own `nosniff`. Helmet-style headers belong to a later hardening item.
+2. **A foreign `Origin` gets 500** (the CORS "Not allowed" error) rather than a clean 403. There is no leak and no stack trace; it is cosmetic, and it came with LIVE1.
+3. **The login limiter is per instance and lives in memory.** It resets on every redeploy or restart, and Render's free instance sleeps, so the limit is weaker than 5 per 15 minutes in practice.
+4. **Everyone on this PC's address shares one login bucket.** Miles's lockout check blocked this PC (the user's PC too) for about 15 minutes, and my first attempt was still blocked. Worth knowing before anyone repeats a lockout test.
+
+**Not proven (needs a person with a phone on mobile data):** that `TRUST_PROXY=3` is **not too low**, meaning two different visitors do not share one login bucket. The header count (3) is the evidence, not a test. Also not seen by me: UptimeRobot (reported by Adrian), Render's dashboard, and the first-deploy log.
+
+**Side effects of this QA:** one admin login on the live site (the admin account is the user's, from `staging-admin.txt`); no other writes. The test cluster database `swa_live` was only read.
