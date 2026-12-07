@@ -124,5 +124,7 @@ In Phase B, Stream 7 (Reviews) and Stream 4 can start in parallel once Stream 1 
 
 - From HOST7 QA (Quentin, low): no HSTS or nosniff headers on pages; a foreign Origin returns 500 instead of 403; the login limiter is in memory (it resets on redeploy and counts per instance); TRUST_PROXY=3 not yet proven not too low (needs a phone test on mobile data).
 
+- From HOST7 (Miles): the local tunnel site is stopped. The daily Windows task SWA-Staging-Backup still backs up swa_staging, which no longer changes. Live data is on TiDB `swa_live` and has no backup of its own yet. Repoint the task at TiDB, or remove it.
+
 - From A6A4 (Derek): after a successful reset, the user's other unused reset tokens stay valid until they expire. Invalidate them in the same transaction. Candidate for Phase B.
 - From A1A5 (Derek): an admin demoted with SQL needs both `role` and `approval_status` set. Add this to the runbook (C7) and to Stream 9.

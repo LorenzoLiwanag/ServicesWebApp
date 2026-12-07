@@ -118,6 +118,12 @@ Business and payment decisions already live elsewhere and are not repeated here:
 - C7: star ratings and "Leave Review" stay hidden until B4 (reviews) ships.
 - The full redesign or design-system phase is a separate, later decision.
 
+### DEC-015: UI1 goes live after QA PASS; team on standby after that
+- Date and source: 2026-12-06, the user, directly
+- Status: **Approved**
+- Once Quentin passes UI1, Adrian merges and pushes it to the live site (Render) without asking again.
+- After that, every agent finishes its current step and stays on standby. No new assignments until the user starts the next round.
+
 ## Pending approval
 
 (none)
