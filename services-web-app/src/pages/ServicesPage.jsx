@@ -5,6 +5,7 @@ import ServicesSearchBar from "../components/services/ServicesSearchBar";
 import ContactModal from "../components/messaging/ContactModal";
 import BookModal from "../components/booking/BookModal";
 import { fetchBrowseServices } from "../api/services.js";
+import { formatRate } from "../utils/payments.js";
 import "../styles/services/servicesPage.css";
 
 const ServicesPage = () => {
@@ -152,14 +153,8 @@ const ServicesPage = () => {
       <div className="card-pricing">
         {service.pricingType === "quote" ? (
           <span className="price-quote">Get Quote</span>
-        ) : service.pricingType === "hourly" ? (
-          <span className="price-amount">
-            {"\u20b1"}{service.rateAmount}/hour
-          </span>
         ) : (
-          <span className="price-amount">
-            {"\u20b1"}{service.rateAmount}
-          </span>
+          <span className="price-amount">{formatRate(service.rateAmount, service.pricingType)}</span>
         )}
         <span className="pricing-type">({service.pricingType})</span>
       </div>

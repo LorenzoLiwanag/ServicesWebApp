@@ -15,6 +15,8 @@ import AdminMessagesPage from './pages/AdminMessagesPage.jsx';
 import ForgotPasswordPage from './pages/ForgotPasswordPage.jsx';
 import ResetPasswordPage from './pages/ResetPasswordPage.jsx';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage.jsx';
+import NotFoundPage from './pages/NotFoundPage.jsx';
+import SiteFooter from './components/shared/SiteFooter.jsx';
 import { getStoredAuthSession, validateStoredSession } from './utils/auth.js';
 
 const RequireAuth = ({ children }) => {
@@ -111,7 +113,9 @@ function App() {
             </RequireRole>
           }
         />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      <SiteFooter />
     </div>
   );
 }

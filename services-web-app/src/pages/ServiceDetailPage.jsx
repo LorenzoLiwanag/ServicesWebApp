@@ -4,6 +4,7 @@ import DashboardNavbar from "../components/dashboard/DashboardNavbar";
 import BookModal from "../components/booking/BookModal";
 import ContactModal from "../components/messaging/ContactModal";
 import { fetchServiceDetail } from "../api/services.js";
+import { formatPeso } from "../utils/payments.js";
 import "../styles/pages/serviceDetailPage.css";
 
 const ServiceDetailPage = () => {
@@ -116,9 +117,9 @@ const ServiceDetailPage = () => {
                   {service.pricingType === "quote" ? (
                     <span className="sdp-price-quote">Get a Quote</span>
                   ) : service.pricingType === "hourly" ? (
-                    <span className="sdp-price-amount">₱{service.rateAmount}<span className="sdp-price-unit">/hour</span></span>
+                    <span className="sdp-price-amount">{formatPeso(service.rateAmount)}<span className="sdp-price-unit">/hr</span></span>
                   ) : (
-                    <span className="sdp-price-amount">₱{service.rateAmount}<span className="sdp-price-unit"> fixed</span></span>
+                    <span className="sdp-price-amount">{formatPeso(service.rateAmount)}<span className="sdp-price-unit"> fixed</span></span>
                   )}
                   {service.serviceLocationType && (
                     <span className="sdp-location-type">
@@ -138,12 +139,7 @@ const ServiceDetailPage = () => {
                 {service.providerBio && (
                   <p className="sdp-provider-bio">{service.providerBio}</p>
                 )}
-                <div className="sdp-rating">
-                  <span className="sdp-stars">⭐ {service.reviewCount > 0 ? service.avgRating.toFixed(1) : "New"}</span>
-                  <span className="sdp-review-count">
-                    {service.reviewCount > 0 ? `(${service.reviewCount} reviews)` : "(No reviews yet)"}
-                  </span>
-                </div>
+                {/* Ratings stay hidden until reviews (B4) exist: DEC-014. */}
 
                 <div className="sdp-actions">
                   <button

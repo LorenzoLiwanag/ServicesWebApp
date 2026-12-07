@@ -13,7 +13,8 @@ import "../styles/messaging/messagesPage.css";
 const formatTime = (iso) => {
   if (!iso) return "";
   const d = new Date(iso);
-  return d.toLocaleString(undefined, {
+  return d.toLocaleString("en-PH", {
+    timeZone: "Asia/Manila",
     month: "short",
     day: "numeric",
     hour: "2-digit",

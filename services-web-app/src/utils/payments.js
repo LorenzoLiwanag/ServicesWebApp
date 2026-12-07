@@ -18,6 +18,37 @@ export const formatManilaDateTime = (value) =>
 // "YYYY-MM-DD" from the API is a calendar date, not an instant: parse it as local.
 export const parseCalendarDate = (dateStr) => new Date(`${String(dateStr).slice(0, 10)}T00:00`);
 
+// Display-only price: "₱1,234.00" or "₱45.00/hr". Never changes the value.
+export const formatRate = (amount, pricingType) =>
+  pricingType === "hourly" ? `${formatPeso(amount)}/hr` : formatPeso(amount);
+
+// The one date format for the app (en-PH, unambiguous): "Sat, Dec 19, 2026".
+const DATE_OPTIONS = { weekday: "short", month: "short", day: "numeric", year: "numeric" };
+const validDate = (d) => (Number.isNaN(d.getTime()) ? null : d);
+
+// A booking's requested date ("YYYY-MM-DD"): a calendar date, shown as-is.
+export const formatCalendarDate = (dateStr) => {
+  const d = dateStr && validDate(parseCalendarDate(dateStr));
+  return d ? d.toLocaleDateString("en-PH", DATE_OPTIONS) : "—";
+};
+
+// A timestamp (created_at, sent_at…): an instant, shown as its Manila date.
+export const formatDate = (value) => {
+  const d = value && validDate(new Date(value));
+  return d ? d.toLocaleDateString("en-PH", { ...DATE_OPTIONS, timeZone: "Asia/Manila" }) : "—";
+};
+
+// "HH:MM[:SS]" wall-clock time from the API → "1:05 PM".
+export const formatTime = (timeStr) => {
+  if (!timeStr) return "";
+  const [h, m] = String(timeStr).split(":").map(Number);
+  return new Date(2000, 0, 1, h, m).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" });
+};
+
+// "Sat, Dec 19, 2026 at 10:00 AM" (time optional).
+export const formatDateAndTime = (dateStr, timeStr) =>
+  timeStr ? `${formatCalendarDate(dateStr)} at ${formatTime(timeStr)}` : formatCalendarDate(dateStr);
+
 // Preview for the accept dialog only. Mirrors Backend/src/utils/money.js, which
 // recomputes and locks the real amounts when the provider accepts.
 export const previewAmounts = (total, feeRate) => {

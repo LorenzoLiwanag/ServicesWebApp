@@ -2,21 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { fetchProviderBookings, respondToBooking } from "../../api/bookings.js";
 import { AcceptBookingDialog } from "../booking/BookingPayment";
-import { parseCalendarDate } from "../../utils/payments.js";
+import { formatDateAndTime, formatRate } from "../../utils/payments.js";
 import "../../styles/provider-mode/providerRequestsWidget.css";
-
-const formatDate = (dateStr) => {
-  if (!dateStr) return "—";
-  const d = parseCalendarDate(dateStr);
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-};
-
-const formatTime = (timeStr) => {
-  if (!timeStr) return "";
-  const [h, m] = timeStr.split(":");
-  const hour = parseInt(h, 10);
-  return ` at ${hour % 12 || 12}:${m} ${hour >= 12 ? "PM" : "AM"}`;
-};
 
 const ProviderRequestsWidget = ({ onResponded }) => {
   const navigate = useNavigate();
@@ -90,12 +77,10 @@ const ProviderRequestsWidget = ({ onResponded }) => {
                 <h3 className="request-service">{r.serviceTitle}</h3>
                 <p className="request-client">From: {r.clientFirstName} {r.clientLastName}</p>
                 <p className="request-datetime">
-                  {formatDate(r.requestedDate)}{formatTime(r.requestedTime)}
+                  {formatDateAndTime(r.requestedDate, r.requestedTime)}
                 </p>
                 {r.pricingType !== "quote" && r.priceAmount && (
-                  <p className="request-budget">
-                    ₱{r.priceAmount}{r.pricingType === "hourly" ? "/hr" : ""}
-                  </p>
+                  <p className="request-budget">{formatRate(r.priceAmount, r.pricingType)}</p>
                 )}
                 {r.clientMessage && (
                   <p style={{ fontSize: 13, color: "rgba(17,17,17,0.6)", marginTop: 4, fontStyle: "italic" }}>

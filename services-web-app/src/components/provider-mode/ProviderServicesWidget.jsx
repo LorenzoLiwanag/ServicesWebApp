@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import "../../styles/provider-mode/providerServicesWidget.css";
 import { API_BASE_URL } from "../../config/api.js";
+import { formatRate } from "../../utils/payments.js";
 
 const API_BASE = API_BASE_URL;
 
@@ -300,8 +301,7 @@ const ProviderServicesWidget = ({
   const formatPrice = (s) => {
     if (s.pricingType === "quote") return "Get Quote";
     if (s.priceAmount === null) return "—";
-    const sym = "₱";
-    return s.pricingType === "hourly" ? `${sym}${s.priceAmount}/hr` : `${sym}${s.priceAmount}`;
+    return formatRate(s.priceAmount, s.pricingType);
   };
 
   const isAvailable = providerProfile?.isProviderActive ?? true;

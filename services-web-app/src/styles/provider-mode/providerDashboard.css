@@ -26,6 +26,12 @@
   min-width: 0;
 }
 
+/* .pay-panel sets flex-basis: 100% for booking rows; in this column that made the
+   payout card as tall as the whole column and pushed Booking Requests off screen. */
+.provider-column-left > .pay-panel {
+  flex: none;
+}
+
 .provider-column-right {
   display: flex;
   flex-direction: column;
