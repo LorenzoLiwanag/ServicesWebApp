@@ -117,4 +117,4 @@
 
 **Not proven (needs a person with a phone on mobile data):** that `TRUST_PROXY=3` is **not too low**, meaning two different visitors do not share one login bucket. The header count (3) is the evidence, not a test. Also not seen by me: UptimeRobot (reported by Adrian), Render's dashboard, and the first-deploy log.
 
-**Side effects of this QA:** one admin login on the live site (the admin account is the user's, from `staging-admin.txt`); no other writes. The test cluster database `swa_live` was only read.
+**Side effects of this QA:** one admin login on the live site (the admin account is the user's, from `staging-admin.txt`); no other writes. The `swa_live` database on the cluster was only read (`SELECT`s).
