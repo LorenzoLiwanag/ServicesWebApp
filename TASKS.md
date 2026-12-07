@@ -81,7 +81,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | HOST3 | Proofs in DB, migration 016 | Victor | Derek | `s1/HOST3-proofs-in-db` | **Merged** (QA PASS `dee7edd`). The 5 MB row on TiDB is checked in HOST6 |
 | HOST4 | Split ALTERs in 004–006 (DEC-013) | Derek | Quentin | `s3/HOST4-split-alters` | **Merged** (QA PASS `069f514`). Start TiDB Cloud from an empty database |
 | HOST5 | Render config, data copy, user guide | Miles | Arthur, Quentin | `s10/HOST5-render-config` | **Merged** `6be8fd2` (QA PASS `db02840`). Not yet proven on real TiDB or Render |
-| HOST7 | Go live on Render | Miles | Quentin | `s10/HOST7-go-live` / `.claude/worktrees/HOST7` | **In progress**: data copied to TiDB. Build fixes merged (one-line buildCommand; NODE_VERSION 24 because npm 10 rejects the frontend lockfile), interim QA PASS 5ae069b. Next: user deploys, then smoke test, TRUST_PROXY, UptimeRobot and the full verdict |
+| HOST7 | Go live on Render | Miles | Quentin | `s10/HOST7-go-live` / `.claude/worktrees/HOST7` | **Done**: live at https://worksforyou.onrender.com, QA PASS 235e945 (data identical to staging, proofs OK, lockout per visitor). UptimeRobot every 5 min |
 | UI1 | Quick UI fixes (audit §6 items 1–9), DEC-014 | Sofia | Quentin | `s7/UI1-quick-fixes` / `.claude/worktrees/UI1` | **In progress** |
 | HOST6 | Suite on real TiDB Cloud | Quentin | Derek | `s4/HOST6-tidb-run` | **Merged** (QA PASS `79c9bc7`) |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
@@ -117,6 +117,12 @@ In Phase B, Stream 7 (Reviews) and Stream 4 can start in parallel once Stream 1 
 - From HOST6 (Quentin): the TiDB cluster user can drop any database, including `swa_live`. Create a restricted test user before any further test runs on the cluster. Also rotate the cluster password before real customers use the site (it was shared in a screenshot).
 
 - From A6A4 QA (Quentin): a non-string reset token returns 500 instead of 400. This predates A6A4.
+
+- From HOST7 (user, 2026-12-06): the login page shows no message on 429 (too many attempts). It should say "Too many attempts, try again in 15 minutes". Small, for Sofia (frontend).
+
+- From HOST7: the live admin password (staging-admin) was shown in a user screenshot. Rotate it before real customers, together with the TiDB password.
+
+- From HOST7 QA (Quentin, low): no HSTS or nosniff headers on pages; a foreign Origin returns 500 instead of 403; the login limiter is in memory (it resets on redeploy and counts per instance); TRUST_PROXY=3 not yet proven not too low (needs a phone test on mobile data).
 
 - From A6A4 (Derek): after a successful reset, the user's other unused reset tokens stay valid until they expire. Invalidate them in the same transaction. Candidate for Phase B.
 - From A1A5 (Derek): an admin demoted with SQL needs both `role` and `approval_status` set. Add this to the runbook (C7) and to Stream 9.
