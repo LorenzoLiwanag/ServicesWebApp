@@ -40,7 +40,16 @@
   - `copy-staging-to-tidb.mjs --proofs <main uploads/payment-proofs>`: all rows added, none skipped, none failed. Rows now in TiDB (source = target): users 19, service_category 8, provider_profile 6, provider_service 6, booking_request 5, booking_payment 4, notification 47; contact_inquiry, conversation, message, password_reset_tokens 0.
   - Proofs: 4 copied into `proof_data`, 0 already there, 0 not found.
   - No secret, email or proof path printed. `swa_staging` was only read.
-- Summary (interim, steps 1 and 2 done; step 4 not started):
+- **Step 4 (live site `https://worksforyou.onrender.com`, deploy d85cab6), read-only, nothing created:**
+  - Pages: `/` 200 (447 ms), `/admin` 200 (SPA fallback), `/api/health` 200, unknown `/api/*` path 404.
+  - Admin login with the `staging-admin.txt` account: 200, role admin.
+  - Same data as `swa_staging` (counts only): 8 categories, 6 services in browse, 4 deposits in the admin list, matching staging (8, 6, 4). Users (19), bookings (5) and notifications (47) were checked at the copy step; there is no admin endpoint that lists them, so I did not re-count them through the site.
+  - Old proofs: payments 1 to 4 all open for admin (HTTP 200, `image/png`), now served from the database.
+  - Did NOT register accounts or book on the live site: it holds the user's real test data, and sign-ups are the user's.
+  - **`TRUST_PROXY` = 3**, from evidence: the log showed 0 addresses on Render's internal `HEAD /` (no header, so not a visitor) and 3 on a real `GET /`. The right value equals the number of `X-Forwarded-For` addresses on a visitor request (client, Cloudflare, Render's proxy; headers agree: `Server: cloudflare`, `x-render-origin-server: Render`). Set in `render.yaml` and `NOTES.md`; `LOG_XFF_COUNT` removed from `render.yaml`. The user must set the same two things in the dashboard (the Blueprint may not overwrite existing values): `TRUST_PROXY=3`, delete `LOG_XFF_COUNT`.
+  - **Lockout check after the user set `TRUST_PROXY=3` (redeploy succeeded 23:55 UTC), made-up email only, status codes only:** 6 wrong logins from this PC gave `400 400 400 400 400 429` (the app answers a wrong login with 400, not 401, so my script's first expectation was wrong; the limit is 5 per 15 min, so the 6th is blocked, as designed). Three more attempts, each with a different forged `X-Forwarded-For` (9.9.9.9, 1.2.3.4, 8.8.4.4): `429 429 429`. So forged leading entries do not escape the limit and the value is not too high. **Not proven:** that the value is not too low, which needs a second device on another network (a phone on mobile data should still log in). The count (3) is the evidence for that. Side effect: this PC's address is blocked from login on the live site for up to 15 minutes from the check (the memory store also resets on every redeploy); the real admin login was not used.
+  - UptimeRobot: set up by the user on `/api/health`, 5 min (reported by Adrian; I did not see the dashboard).
+- Summary (earlier, steps 1 and 2):
   - **Step 1, guide:** `deploy/render/README.md` Part 1 now says the TiDB database and `tidb.env` are already done and to skip it (never regenerate the TiDB password; keep `tidb.env`); the intro now says two sign-ups. Commit `d7a1019` on `s10/HOST7-go-live`. No control characters in `deploy/`, `render.yaml` or `docs/assignments/`.
   - **Step 2, local site on current main:**
     - Backup of `swa_staging` first (`backup-staging.ps1`, 37 KB, last of the 14 kept).
@@ -51,7 +60,7 @@
     - Did not run the new-proof-upload path (proofs into the database) myself: the smoke script reuses a fixed GCash reference that is now a duplicate. Quentin's checks cover it.
   - One thing that went wrong and why: my first `npm ci` in the main `Backend` failed with EPERM because the running site had `bcrypt.node` locked, and it left `node_modules` incomplete until I stopped the site and ran it again. Rule for next time: stop the site before `npm ci` in the checkout it runs from. No data was affected.
 - Tests performed: see Summary.
-- Outstanding issues: Steps 3 (`prepare-tidb.mjs`, then `copy-staging-to-tidb.mjs --proofs <main uploads/payment-proofs>`) and 4 (Render smoke test, `TRUST_PROXY`, UptimeRobot) are waiting for Adrian's go and the user's Render deploy. Note for step 3: the copy only fills `proof_data` for proofs found in that folder; proofs 3 and 4 were created by QA on the old disk path and are in the same folder in main.
+- Outstanding issues: the user sets `TRUST_PROXY=3` and removes `LOG_XFF_COUNT` in Render, then adds the UptimeRobot monitor; after that I run the behaviour check above. Local tunnel site still running; stop it only when Adrian says.
 
 ---
 
@@ -84,3 +93,28 @@
 **Defects:** none.
 
 **Not covered:** I did not run the failing case. I have no Node 22 here, so I did not reproduce Adrian's `Missing: yaml@2.9.1` error from npm 10. The fix rests on his diagnosis, and on my clean run under npm 11. Also not checked: that Render's `NODE_VERSION` accepts `"24"` (it should resolve to the newest 24.x, and the first deploy shows it), Render's own start command, `TRUST_PROXY`, the live smoke test and the data copy. Those stay in the full HOST7 verdict after deploy.
+
+### Full post-deploy verdict (live site `https://worksforyou.onrender.com`)
+
+**Verdict: PASS.** Reviewer: Quentin, 2026-12-06. Against Miles's handoff at `bd9bf6d`. Read-only: I registered nobody, booked nothing and changed no data. I made **one** admin login (the PC's earlier lockout block had to clear first, about 13 more minutes). Output is statuses, counts and booleans only; no secret, email or proof path was printed. The script is in my scratchpad, not the repository.
+
+| Acceptance criterion / claim | How I checked it | Result |
+|---|---|---|
+| 1. The site serves the same users, services and bookings as `swa_staging` | Read-only `SELECT`s on both databases (`swa_staging` as its restricted user, `swa_live` on TiDB over verified TLS): every table, non-generated columns except `proof_data`, ordered by id, SHA-256 of the rows | **Identical in all 11 tables**: users 19, service_category 8, provider_profile 6, provider_service 6, booking_request 5, booking_payment 4, notification 47, and 0 rows in contact_inquiry, conversation, message and password_reset_tokens. Same set of tables. Matches Miles's counts. 15 migrations recorded on live. Through the site: browse lists 6 services, admin sees 8 categories and 4 deposits. |
+| 2. The admin login from `staging-admin.txt` works | One login on the live URL | 200, role admin. All admin reads 200: categories, deposits, payouts, refunds, holds, pending users, pending services. |
+| 3. An old proof opens | Payments 1 to 4 through `/api/payments/<id>/proof` as admin | All four: 200, `image/png`, served from the database. **SHA-256 of the bytes equals the file on this PC for all four** (so the copy into `proof_data` is exact). A bad token gets 401, and an anonymous request gets 401. |
+| 4. `TRUST_PROXY` is set from evidence | Read `render.yaml` on the branch and Miles's log evidence | `TRUST_PROXY: "3"`, `LOG_XFF_COUNT` is gone, `NODE_VERSION: "24"`. The evidence is the first-deploy log (0 addresses on Render's internal `HEAD /`, 3 on a real `GET /`), which I did not see myself. Miles's check that 3 forged `X-Forwarded-For` values did not escape the login limit shows "not too high". |
+| Public site and safety | Public requests, no login | `/` 200, `/admin` 200 (SPA), `/api/health` 200, an unknown `/api/*` path 404, `http://` redirects to https (301). Anonymous admin route and anonymous proof both 401. Eight exposure probes (`/.env`, `/Backend/.env`, `/package.json`, `/render.yaml`, an uploads path, two traversal forms and the deploy README) return the SPA page or 400, and none leaks a secret. A foreign `Origin` gets no allow header (the response is a generic 500, with no stack trace). Same origin is allowed. |
+| Branch content | `git diff main...s10/HOST7-go-live` | Only `render.yaml`, `deploy/render/NOTES.md` and `docs/assignments/HOST7.md`. |
+
+**Defects:** none that block.
+
+**Observations (low, not caused by HOST7):**
+1. **No security headers.** The site sends no `Strict-Transport-Security` and no `X-Content-Type-Options` on pages, and the server header is Cloudflare's. http to https redirects work, and the proof route sets its own `nosniff`. Helmet-style headers belong to a later hardening item.
+2. **A foreign `Origin` gets 500** (the CORS "Not allowed" error) rather than a clean 403. There is no leak and no stack trace; it is cosmetic, and it came with LIVE1.
+3. **The login limiter is per instance and lives in memory.** It resets on every redeploy or restart, and Render's free instance sleeps, so the limit is weaker than 5 per 15 minutes in practice.
+4. **Everyone on this PC's address shares one login bucket.** Miles's lockout check blocked this PC (the user's PC too) for about 15 minutes, and my first attempt was still blocked. Worth knowing before anyone repeats a lockout test.
+
+**Not proven (needs a person with a phone on mobile data):** that `TRUST_PROXY=3` is **not too low**, meaning two different visitors do not share one login bucket. The header count (3) is the evidence, not a test. Also not seen by me: UptimeRobot (reported by Adrian), Render's dashboard, and the first-deploy log.
+
+**Side effects of this QA:** one admin login on the live site (the admin account is the user's, from `staging-admin.txt`); no other writes. The `swa_live` database on the cluster was only read (`SELECT`s).
