@@ -82,7 +82,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | HOST4 | Split ALTERs in 004–006 (DEC-013) | Derek | Quentin | `s3/HOST4-split-alters` | **Merged** (QA PASS `069f514`). Start TiDB Cloud from an empty database |
 | HOST5 | Render config, data copy, user guide | Miles | Arthur, Quentin | `s10/HOST5-render-config` | **Merged** `6be8fd2` (QA PASS `db02840`). Not yet proven on real TiDB or Render |
 | HOST7 | Go live on Render | Miles | Quentin | `s10/HOST7-go-live` / `.claude/worktrees/HOST7` | **Done**: live at https://worksforyou.onrender.com, QA PASS 235e945 (data identical to staging, proofs OK, lockout per visitor). UptimeRobot every 5 min |
-| UI1 | Quick UI fixes (audit §6 items 1–9), DEC-014 | Sofia | Quentin | `s7/UI1-quick-fixes` / `.claude/worktrees/UI1` | **In progress** |
+| UI1 | Quick UI fixes (audit §6 items 1–9), DEC-014 | Sofia | Quentin | `s7/UI1-quick-fixes` / `.claude/worktrees/UI1` | **Done**: merged e92895c, QA PASS 7ec9d8d. A2 (pending-user role and phone) skipped, needs backend |
 | HOST6 | Suite on real TiDB Cloud | Quentin | Derek | `s4/HOST6-tidb-run` | **Merged** (QA PASS `79c9bc7`) |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
 | A3 | Phase A / A3 / Stream 2 | Miles | Derek (security) | `s2/A3-admin-script` | **Merged** `edc40e1` (QA PASS). `npm test` on main: 16/16. C8 note: run `create-admin` with `NODE_ENV=production` |
@@ -125,6 +125,8 @@ In Phase B, Stream 7 (Reviews) and Stream 4 can start in parallel once Stream 1 
 - From HOST7 QA (Quentin, low): no HSTS or nosniff headers on pages; a foreign Origin returns 500 instead of 403; the login limiter is in memory (it resets on redeploy and counts per instance); TRUST_PROXY=3 not yet proven not too low (needs a phone test on mobile data).
 
 - From HOST7 (Miles): the local tunnel site is stopped. The daily Windows task SWA-Staging-Backup still backs up swa_staging, which no longer changes. Live data is on TiDB `swa_live` and has no backup of its own yet. Repoint the task at TiDB, or remove it.
+
+- From UI1 QA (Quentin): the UI allows "Mark as done" only from the booking start time. The server still allows it from the start of the service day (`DATE(scheduled_start) <= CURDATE()`), so a direct API call can mark it done earlier. Backend item for Victor once the user confirms Q-E. Also UI1 item A2: the admin pending-users list needs role and phone from `findPendingUsers` (backend).
 
 - From A6A4 (Derek): after a successful reset, the user's other unused reset tokens stay valid until they expire. Invalidate them in the same transaction. Candidate for Phase B.
 - From A1A5 (Derek): an admin demoted with SQL needs both `role` and `approval_status` set. Add this to the runbook (C7) and to Stream 9.
