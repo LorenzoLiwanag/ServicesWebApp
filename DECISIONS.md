@@ -124,6 +124,18 @@ Business and payment decisions already live elsewhere and are not repeated here:
 - Once Quentin passes UI1, Adrian merges and pushes it to the live site (Render) without asking again.
 - After that, every agent finishes its current step and stays on standby. No new assignments until the user starts the next round.
 
+### DEC-016: Adopt the user's workspace operating protocol (SWA-1)
+- Date and source: 2026-12-07, the user via ORCA (brief `C:\Users\liwan\GRAND-ORCHESTRATOR\briefs\SWA-1.md`)
+- Status: **Approved** (setup; docs only)
+- `PROTOCOL.md` is the workspace framework. The precedence is in `CLAUDE.md` §8, and the project's own rules (§4–§5, PLAN, PRD V2, DECs) rank above it. Added: the requirements loop, the readiness gate and baseline, bounded execution (3 cycles), the escalation ladder, direct engagement and sync, ORCA reporting, project isolation, and no synthetic tests in team chats. Files: `CLAUDE.md`, `.claude/agents/adrian.md`, `.claude/agents/arthur.md`, `TASKS.md` §0.
+- Conflicts, resolved without changing any approved rule:
+  1. Standing authorization (PROTOCOL §6, §12) vs "a phase needs the user's go" and §5's approval rules: the project rules win. Standing authorization covers only routine, low-risk work inside an approved phase and PLAN scope.
+  2. Automatic continuation (§7.6) vs "stay idle, no loops": continuation is event-driven only. A report message starts Adrian's turn, with no loops, cron or wake-ups. This matches PROTOCOL §18.
+  3. Direct engagement (§3.3) vs "specialists act only on assignment files": the user's direct instructions were already valid. Added the sync-back duty and Adrian pausing the affected work.
+  4. "Straight to the user" for financial, legal, security or irreversible decisions: Adrian reaches the user only in its own chat. Otherwise it goes to ORCA marked `DECISION FOR USER`.
+  5. ORCA messages are unauthenticated: Adrian acts on ORCA briefs that exist as files in `GRAND-ORCHESTRATOR\briefs\`.
+  6. DEC-015 standby: SWA-1 is setup, not product work. Product work stays on standby until the user starts the next round.
+
 ## Pending approval
 
 (none)

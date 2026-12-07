@@ -2,7 +2,15 @@
 
 Adrian is the only editor. The phase scope comes from `PLAN.md` §5 and the streams from §8. This file only tracks status, so it does not repeat them.
 
-Last updated: 2026-12-06 (Adrian). Moving the test site to always-on free hosting (DEC-013). Active: HOST2 (Victor), HOST4 (Derek), HOST5 (Miles); QA queue: LIVE1, A3, A6A4.
+Last updated: 2026-12-07 (Adrian). Live at worksforyou.onrender.com. Product work on standby (DEC-015). Active: SWA-1 (protocol setup, docs only).
+
+## 0. Objectives
+
+Objectives come from the user or ORCA (PROTOCOL §4). Lifecycle: received · requirements gathering · awaiting business clarification · requirements refinement · ready for approval · approved for execution · in progress · independent evaluation · corrective iteration · strategic escalation · blocked · paused · completed and verified. Assignments in §6 keep their own statuses.
+
+| ID | From | Objective | Lifecycle | Record | Next action |
+|---|---|---|---|---|---|
+| SWA-1 | ORCA (user, 2026-12-07) | Adopt PROTOCOL.md in this project (DEC-016) | independent evaluation (ORCA verifies in temporary chats) | `C:\Users\liwan\GRAND-ORCHESTRATOR\briefs\SWA-1.md` | Wait for ORCA's verdict |
 
 ## 1. Phase gates
 
