@@ -44,7 +44,7 @@ The user and their grand orchestrator talk to **Adrian**. Adrian assigns work to
 
 Adrian keeps this table current. If a session is replaced, Adrian updates its ID.
 
-Above Adrian sits **ORCA**, the user's Grand Orchestrator (`e5d8713b-bf13-4ea9-8cd9-3aecea5c3c4a`). It coordinates all of the user's projects and is not part of this team. Only Adrian messages ORCA.
+Above Adrian sits **ORCA**, the user's Grand Orchestrator (`050fda7f-91fb-4ec4-a6df-f5020e5b5446`). It coordinates all of the user's projects and is not part of this team. Only Adrian messages ORCA.
 
 ## 3. Messaging between sessions
 
