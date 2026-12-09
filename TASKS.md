@@ -11,7 +11,7 @@ Objectives come from the user or ORCA (PROTOCOL §4). Lifecycle: received · req
 | ID | From | Objective | Lifecycle | Record | Next action |
 |---|---|---|---|---|---|
 | SWA-1 | ORCA (user, 2026-12-07) | Adopt PROTOCOL.md in this project (DEC-016) | completed and verified (ORCA PASS on `ed142ec`) | `C:\Users\liwan\GRAND-ORCHESTRATOR\briefs\SWA-1.md` | None |
-| SWA-2 | ORCA (user, 2026-12-09, unparked) | Security fixes: back up live data, rotate the exposed database and admin logins, restricted test user, npm audit review, old backup task | in progress | `docs/assignments/SWA-2.md` | Backup done (SWA2-BK merged); SWA2-DB (Derek) creating logins; SWA2-OPS (Miles) S0 now, S1 after SWA2-DB. Decisions: DEC-017 |
+| SWA-2 | ORCA (user, 2026-12-09, unparked) | Security fixes: back up live data, rotate the exposed database and admin logins, restricted test user, npm audit review, old backup task | in progress | `docs/assignments/SWA-2.md` | Backup done (SWA2-BK merged); Logins done (SWA2-DB merged); SWA2-OPS S0 done, S1 now. Decisions: DEC-017 |
 
 ## 1. Phase gates
 
@@ -76,7 +76,6 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | File or path | Locked by | Since |
 |---|---|---|
 | `deploy/render/backup-live.ps1` | SWA2-BK | 2026-12-09 |
-| `deploy/render/create-tidb-logins.mjs` | SWA2-DB | 2026-12-09 |
 | `deploy/render/NOTES.md` | SWA2-BK, then SWA2-DB (separate sections; SWA2-DB merges second) | 2026-12-09 |
 
 ## 6. Assignments
@@ -95,7 +94,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | HOST7 | Go live on Render | Miles | Quentin | `s10/HOST7-go-live` / `.claude/worktrees/HOST7` | **Done**: live at https://worksforyou.onrender.com, QA PASS 235e945 (data identical to staging, proofs OK, lockout per visitor). UptimeRobot every 5 min |
 | UI1 | Quick UI fixes (audit §6 items 1–9), DEC-014 | Sofia | Quentin | `s7/UI1-quick-fixes` / `.claude/worktrees/UI1` | **Done**: merged e92895c, QA PASS 7ec9d8d. A2 (pending-user role and phone) skipped, needs backend |
 | SWA2-BK | SWA-2 step 1: live backup and restore check | Miles | Quentin | `s10/SWA2-BK-live-backup` / `.claude/worktrees/SWA2-BK` | **Merged** 60d079f (QA PASS 6661191). Worktree kept for the follow-up: daily task on the backup login (DEC-017 item 3), after SWA2-DB |
-| SWA2-DB | SWA-2 steps 2a and 3: app, backup and test TiDB logins (DEC-017) | Derek | Quentin | `s3/SWA2-DB-tidb-logins` / `.claude/worktrees/SWA2-DB` | **In QA** (handoff 94808d3; 3 logins live, checks pass) |
+| SWA2-DB | SWA-2 steps 2a and 3: app, backup and test TiDB logins (DEC-017) | Derek | Quentin | `s3/SWA2-DB-tidb-logins` / `.claude/worktrees/SWA2-DB` | **Merged** (QA PASS 3874307) |
 | SWA2-OPS | SWA-2 steps S0–S3 in the agent's browser (DEC-017) | Miles | Quentin | none | **In progress** (S0; S1 waits on SWA2-DB) |
 | HOST6 | Suite on real TiDB Cloud | Quentin | Derek | `s4/HOST6-tidb-run` | **Merged** (QA PASS `79c9bc7`) |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
