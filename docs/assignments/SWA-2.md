@@ -125,3 +125,22 @@ Not covered here: that the old root and admin passwords fail (step 6, after S2 a
 - **(d)** A JWT issued before S1. I did not keep one, so I cannot show that an old token is rejected. The only evidence is the S1 record: the new `JWT_SECRET` was set and every session was signed out. My step 2c login (after S1) was issued under the new secret.
 - The new admin password. The user typed it himself, and I don't have it. This check did not log in as admin.
 - The second root reset ran blind (see `SWA2-OPS.md`). The first reset's leaked value was replaced. What I proved is that the root login stored on this PC no longer works. I can't prove the leaked value is dead, only that the stored one is, since I don't hold either.
+
+## Post-deploy check (Quentin, 2026-12-09, after the push of `34c96da..12508b8`)
+
+**PASS.** The new deploy is live and works. Read-only, no login (I don't have the new admin password), no writes.
+
+- **New deploy live:** the home page's bundle changed from `main.400a9ece.js` to **`main.f14f1124.js`** about 63 seconds after I started watching. The new file serves 200 as JavaScript (347,674 bytes). The old name now returns the single-page app's HTML, not the old script. The bundle changed because the frontend lockfile changed, as expected. My clean-copy build in SWA2-AUD had a different hash (`main.f56b9354.js`), which is normal: Render builds with its own environment values.
+- **Public checks:**
+
+| Check | Result |
+|---|---|
+| `GET /`, `GET /admin` | 200, 200 |
+| `GET /api/health` | 200 `API is healthy` |
+| `GET /api/services/browse` | 200, 6 rows |
+| `GET /api/services/categories` | 200, 8 rows |
+| `GET /api/admin/pending-users`, `/api/admin/payments/deposits`, `/api/auth/me`, `/api/payments/1/proof`, `/api/bookings/client`, each with no token | 401 each |
+
+The 6 and 8 rows match the backup counts, so the site still reads `swa_live` through the `swa_app` login after the new build with the updated `mysql2`, `multer`, `body-parser` and `path-to-regexp`.
+
+**Not covered:** an admin login and an admin read, a proof opening, and any write path. They need the new admin password or a data change. If Adrian wants one, the user can sign in at `/admin` and open one booking or deposit page; I can then check the same reads with a token he provides, or he can confirm it by eye.
