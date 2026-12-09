@@ -150,4 +150,32 @@ Context: `docs/assignments/SWA-2.md`. The user's decision is Option A, "most sec
 
 ---
 
-## QA verdict: PENDING
+## QA verdict: PASS (Quentin, 2026-12-09, handoff commit 94808d3)
+
+The three logins are least privilege and the script keeps secrets off the screen. I found no defects. I changed no code. I did not use or touch root, and I wrote nothing to live data. The only writes were the script's own probes: creating and dropping `swa_swa2_db_test` as `swa_test`, and `ensure-database.mjs` plus `migrate.js` as `swa_app` (both no-ops).
+
+**What I ran and saw**
+1. **`node deploy/render/create-tidb-logins.mjs --check` on the cloud: exit 0, "All checks passed."** The output matches the handoff line for line:
+   - `swa_app`: `USAGE ON *.*` plus `SELECT,INSERT,UPDATE,DELETE,CREATE,REFERENCES,ALTER,INDEX` on `swa_live`.* and nothing else. `ensure-database.mjs` ran and `migrate.js` reported 15 skipped, 0 applied. `swa_live.users` count is 19. `DROP TABLE`, `DROP DATABASE`, `USE` another database and `SELECT` from `mysql.user` are all refused.
+   - `swa_backup`: `USAGE` plus `SELECT` on `swa_live`.*. SELECT works (19). INSERT, UPDATE and DELETE are refused (the zero-row probes in a rolled-back transaction), as are DROP and another database.
+   - `swa_test`: `USAGE` plus `ALL PRIVILEGES` on `` `swa\_%\_test`.* ``. Create, insert, select and drop of `swa_swa2_db_test` work. `USE swa_live`, `SELECT` from `swa_live.users`, `other_no_such_test` and `swaX_no_such_test` (so `_` is literal) are refused.
+2. **Grants checked in code.** For each login, `SHOW GRANTS` has exactly 2 lines. None has `WITH GRANT OPTION`. The app and backup grants contain no DROP, ALL, SUPER, PROCESS, FILE or CREATE USER. No roles are assigned.
+3. **REQUIRE SSL.** `SHOW CREATE USER` run as each login contains `REQUIRE SSL` for all three (hash removed before printing). A plain, non-TLS connection is refused for all three, with `ER_UNKNOWN_ERROR` from the cloud gateway. I can't tell that refusal from the cloud's own TLS enforcement, so the `REQUIRE SSL` evidence is the `SHOW CREATE USER` line.
+4. **Files.** Each of `tidb-app.env`, `tidb-backup.env` and `tidb-test.env` has the single ACL entry `RENZOG\liwan:(F)`, with no inherited entries. Key names are exactly as briefed: `TIDB_HOST`, `TIDB_PORT`, `TIDB_USER`, `TIDB_PASSWORD` for app and backup. For test, `TEST_DB_HOST`, `TEST_DB_PORT`, `TEST_DB_USER`, `TEST_DB_PASSWORD` and `TEST_DB_SSL=true`. Each password is 43 base64url characters, and the three differ. I printed names, lengths and booleans only, never a value.
+5. **Rerun refusal.** `node deploy/render/create-tidb-logins.mjs` printed "tidb-app.env already exists. Nothing was created." and exited 1 before connecting. The three files and logins are unchanged.
+6. **No leftovers.** The `swa_test` login sees no database except `information_schema`, so `swa_swa2_db_test` is gone and it can't see `swa_live`. The `swa_backup` login sees only `INFORMATION_SCHEMA` and `swa_live`.
+7. **Secrets in the code (read in full, `create-tidb-logins.mjs`).**
+   - Every `catch` prints only `e.code` or `errno`. mysql2's SQL text, which would hold the new password in `CREATE USER ... IDENTIFIED BY`, is never printed.
+   - The user prefix is replaced by `<prefix>` in all output.
+   - Each file is created empty with `wx` (never overwrites), locked with `icacls /inheritance:r`, and only then does the password go in.
+   - On a failure partway through, the logins and files this run made are dropped.
+   - The child processes `ensure-database.mjs` and `migrate.js` get the app login in their environment, not root's. Only their last output line and lines starting `ensure-database` or `Migration failed` are shown.
+   - The existing-login and existing-file checks run before anything is created.
+8. **NOTES.md "Logins" section** matches the script and the live state: grants table, `--check`, the refusal to rerun, no DROP for the app (and what to do when a migration needs one), SELECT-only backup, the zero-row probe method.
+
+**Observations (not defects)**
+- `SHOW CREATE USER CURRENT_USER()` on TiDB Cloud shows the client's address instead of `%`. The `GRANT ... TO '<prefix>.swa_*'@'%'` lines show the real account host, `%`. I did not put the address in this file.
+- Host `%` with `REQUIRE SSL` means anyone who has the password can connect from anywhere. That is accepted in the handoff because Render's outbound addresses change. The 43-character passwords make guessing impractical.
+- Not run, and not required by Adrian's brief for this QA: the full suite on the cloud with `swa_test` (request-unit quota). `--check` proves create and drop there, and Derek's local TiDB run with the same grant passed 37/37.
+- The old `test-db-tidb.env` still holds the root login. It is dead after S2 and belongs in S4 cleanup with the user's OK.
+- Step 2c (the site on the new login) and step 2d are still ahead. This PASS only covers step 2a and the `test` login (step 3).
