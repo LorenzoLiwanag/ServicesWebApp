@@ -11,7 +11,7 @@ Objectives come from the user or ORCA (PROTOCOL §4). Lifecycle: received · req
 | ID | From | Objective | Lifecycle | Record | Next action |
 |---|---|---|---|---|---|
 | SWA-1 | ORCA (user, 2026-12-07) | Adopt PROTOCOL.md in this project (DEC-016) | completed and verified (ORCA PASS on `ed142ec`) | `C:\Users\liwan\GRAND-ORCHESTRATOR\briefs\SWA-1.md` | None |
-| SWA-2 | ORCA (user, 2026-12-09, unparked) | Security fixes: back up live data, rotate the exposed database and admin logins, restricted test user, npm audit review, old backup task | in progress | `docs/assignments/SWA-2.md` | Backup done (SWA2-BK merged); Logins done (SWA2-DB merged); SWA2-OPS S0 done, S1 now. Decisions: DEC-017 |
+| SWA-2 | ORCA (user, 2026-12-09, unparked) | Security fixes: back up live data, rotate the exposed database and admin logins, restricted test user, npm audit review, old backup task | in progress | `docs/assignments/SWA-2.md` | Steps 1–3 verified (Quentin step 6 PASS 1142823). Next: SWA2-BT (Miles, daily backup task), then SWA2-AUD (npm audit), then S4 cleanup with the user's OK. Decisions: DEC-017 |
 
 ## 1. Phase gates
 
@@ -95,7 +95,8 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | UI1 | Quick UI fixes (audit §6 items 1–9), DEC-014 | Sofia | Quentin | `s7/UI1-quick-fixes` / `.claude/worktrees/UI1` | **Done**: merged e92895c, QA PASS 7ec9d8d. A2 (pending-user role and phone) skipped, needs backend |
 | SWA2-BK | SWA-2 step 1: live backup and restore check | Miles | Quentin | `s10/SWA2-BK-live-backup` / `.claude/worktrees/SWA2-BK` | **Merged** 60d079f (QA PASS 6661191). Worktree kept for the follow-up: daily task on the backup login (DEC-017 item 3), after SWA2-DB |
 | SWA2-DB | SWA-2 steps 2a and 3: app, backup and test TiDB logins (DEC-017) | Derek | Quentin | `s3/SWA2-DB-tidb-logins` / `.claude/worktrees/SWA2-DB` | **Merged** (QA PASS 3874307) |
-| SWA2-OPS | SWA-2 steps S0–S3 in the agent's browser (DEC-017) | Miles | Quentin | none | **In progress** (S0; S1 waits on SWA2-DB) |
+| SWA2-OPS | SWA-2 steps S0–S3 in the agent's browser (DEC-017) | Miles | Quentin | none | **Done** S0–S3 (S2 slip: the new root password was printed in Miles's transcript, then a blind second reset; see the file). Verified by Quentin step 6 |
+| SWA2-BT | SWA-2 step 5: daily live backup task, then remove the old task (DEC-017 item 3) | Miles | Quentin | `s10/SWA2-BK-live-backup` / `.claude/worktrees/SWA2-BK` | **In progress** |
 | HOST6 | Suite on real TiDB Cloud | Quentin | Derek | `s4/HOST6-tidb-run` | **Merged** (QA PASS `79c9bc7`) |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
 | A3 | Phase A / A3 / Stream 2 | Miles | Derek (security) | `s2/A3-admin-script` | **Merged** `edc40e1` (QA PASS). `npm test` on main: 16/16. C8 note: run `create-admin` with `NODE_ENV=production` |
@@ -143,3 +144,6 @@ In Phase B, Stream 7 (Reviews) and Stream 4 can start in parallel once Stream 1 
 
 - From A6A4 (Derek): after a successful reset, the user's other unused reset tokens stay valid until they expire. Invalidate them in the same transaction. Candidate for Phase B.
 - From A1A5 (Derek): an admin demoted with SQL needs both `role` and `approval_status` set. Add this to the runbook (C7) and to Stream 9.
+- From SWA-2 S3 (user, 2026-12-09): the admin portal has no link to `/profile`, so an admin can only reach "change password" by typing the URL. Small, for Sofia.
+- From SWA2-DB (Derek): once root is reset, no login can run a migration that needs DROP or TRUNCATE. The user resets root in the TiDB console for that one run (`deploy/render/NOTES.md`).
+- S4 cleanup (needs the user's OK): `%USERPROFILE%\.swa\tidb.env`, `test-db-tidb.env` and `staging-admin.txt` hold dead passwords; the Brave profile `%USERPROFILE%\.swa\brave-profile` holds signed-out sessions. Also the `SWA2-DB` worktree folder (removal was refused while in use).
