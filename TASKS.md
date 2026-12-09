@@ -95,7 +95,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | HOST7 | Go live on Render | Miles | Quentin | `s10/HOST7-go-live` / `.claude/worktrees/HOST7` | **Done**: live at https://worksforyou.onrender.com, QA PASS 235e945 (data identical to staging, proofs OK, lockout per visitor). UptimeRobot every 5 min |
 | UI1 | Quick UI fixes (audit §6 items 1–9), DEC-014 | Sofia | Quentin | `s7/UI1-quick-fixes` / `.claude/worktrees/UI1` | **Done**: merged e92895c, QA PASS 7ec9d8d. A2 (pending-user role and phone) skipped, needs backend |
 | SWA2-BK | SWA-2 step 1: live backup and restore check | Miles | Quentin | `s10/SWA2-BK-live-backup` / `.claude/worktrees/SWA2-BK` | **Merged** 60d079f (QA PASS 6661191). Worktree kept for the follow-up: daily task on the backup login (DEC-017 item 3), after SWA2-DB |
-| SWA2-DB | SWA-2 steps 2a and 3: app, backup and test TiDB logins (DEC-017) | Derek | Quentin | `s3/SWA2-DB-tidb-logins` / `.claude/worktrees/SWA2-DB` | **In progress** |
+| SWA2-DB | SWA-2 steps 2a and 3: app, backup and test TiDB logins (DEC-017) | Derek | Quentin | `s3/SWA2-DB-tidb-logins` / `.claude/worktrees/SWA2-DB` | **In QA** (handoff 94808d3; 3 logins live, checks pass) |
 | SWA2-OPS | SWA-2 steps S0–S3 in the agent's browser (DEC-017) | Miles | Quentin | none | **In progress** (S0; S1 waits on SWA2-DB) |
 | HOST6 | Suite on real TiDB Cloud | Quentin | Derek | `s4/HOST6-tidb-run` | **Merged** (QA PASS `79c9bc7`) |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
