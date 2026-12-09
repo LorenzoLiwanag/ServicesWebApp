@@ -111,6 +111,22 @@ This is a schema check, not a deploy: only the first real deploy proves the buil
 - Restore check, local MySQL only, target name must end in `_test`: `backup-live.ps1 -RestoreFile <dump> -RestoreTo swa_<ID>_test` (login from `test-db.env`), then it prints the restored row counts. Drop the database afterwards.
 - The dump contains password hashes and payment proofs. Keep it under `.swa\backups\`, never in the repo.
 
+## Logins (SWA2-DB)
+
+`create-tidb-logins.mjs` made three least-privilege logins on 2026-12-09 with the old root login. Root is not needed after that. Each login is `'<prefix>.<name>'@'%' REQUIRE SSL`, and its password (43 random base64url characters) lives only in its own file in `%USERPROFILE%\.swa\`. Each file is locked to the Windows user alone, with no inheritance.
+
+| Login | File | Grants | Used by |
+|---|---|---|---|
+| `swa_app` | `tidb-app.env` (`TIDB_*`) | SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES on `swa_live`.* | Render: the start command and the site |
+| `swa_backup` | `tidb-backup.env` (`TIDB_*`) | SELECT on `swa_live`.* | `backup-live.ps1 -EnvFile tidb-backup.env` |
+| `swa_test` | `tidb-test.env` (`TEST_DB_*`, `TEST_DB_SSL=true`) | ALL on `` `swa\_%\_test`.* `` (`\_` is a literal underscore) | `npm test -- --login-file=%USERPROFILE%\.swa\tidb-test.env` |
+
+- `node deploy/render/create-tidb-logins.mjs --check` re-proves all three from their files. It prints the grants with the prefix masked, runs the start-command steps as `swa_app`, and probes each refusal with statements that are harmless even if allowed. It creates and drops `swa_swa2_db_test`.
+- The script refuses to run again if any of the files or logins exists, so it never rotates a password. To rotate one, drop that login and delete its file, both with the owner's OK, then rerun.
+- No DROP for the app: no migration uses it, and `TRUNCATE` needs it too. A future migration that drops something must run on a login that has DROP. Root's password is not stored after SWA-2 S2, so the owner resets it in the TiDB console for that run.
+- mysqldump with `backup-live.ps1`'s flags (`--skip-lock-tables --no-tablespaces`) needs only SELECT. If a view or trigger is ever added, `swa_backup` also needs SHOW VIEW or TRIGGER on `swa_live`.*.
+- TiDB checks whether a table exists before it checks DML privileges, so "is INSERT refused?" has to be probed on a real table with a statement that touches zero rows, inside a transaction that is rolled back. A refused UPDATE comes back as TiDB error 8121, not 1142.
+
 ## Known limits
 
 - Free web services sleep after idle time; UptimeRobot pings `/api/health` every 5 minutes to prevent it.
