@@ -88,3 +88,22 @@ Before each step, the team says "ready for S<n>". If a screen looks different, s
 ## Records
 - Assignments: `SWA2-BK.md` (Miles, backup and backup task), later `SWA2-DB` (Derek) and `SWA2-AUD` (Miles).
 - Evidence and Quentin's verdict go in each assignment file. Adrian reports to ORCA at each milestone.
+
+## Step 2c site check (Quentin, 2026-12-09, after S1)
+
+**PASS.** The live site works on the `swa_app` login with the new `JWT_SECRET`. Read-only: one admin login, no registrations, bookings or other writes. Nothing secret was printed; only statuses, counts and byte lengths appear here.
+
+| Check on https://worksforyou.onrender.com | Result |
+|---|---|
+| `GET /`, `GET /admin` | 200, the React page (root div present) |
+| `GET /api/health` | 200 `API is healthy` |
+| `GET /api/services/categories` | 200, 8 rows (live `service_category` = 8) |
+| `GET /api/services/browse` | 200, 6 rows (live `provider_service` = 6) |
+| `GET /api/admin/pending-users` with no token | 401 |
+| `POST /api/auth/login`, admin, **one attempt** | 200, role `admin`, token issued (the login is signed with the new secret) |
+| Admin reads with that token: `/api/auth/me`, `pending-users` (2), `pending-services` (0), `categories` (8), `services/uncategorized` (0), `payments/deposits` (3), `payments/payouts` (0), `payments/refunds` (0), `holds` (0), `message-logs` (0), `/api/notifications` (10) | all 200 |
+| Old payment proofs, `GET /api/payments/{1..4}/proof` | 200 each, `image/png`, 70 + 40 + 40 + 40 = **190 bytes**, equal to the 190 bytes on 4 rows in the SWA2-BK backup. Ids 5 and 6: 404 (they don't exist) |
+
+What this shows: the start command's `ensure-database` and migrations ran on the app login, the site reads `swa_live` through it, proofs stored in the database come back intact, and the admin login works after the redeploy. The counts agree with the backup counts (categories 8, services 6, 4 proofs).
+
+Not covered here: that the old root and admin passwords fail (step 6, after S2 and S3), and any write path (bookings, registration), which this check avoided on purpose. S2 is clear from QA's side.
