@@ -84,4 +84,30 @@
 
 ---
 
-## QA verdict: PENDING
+## QA verdict: PASS (Quentin, 2026-12-09, commit 18c7638)
+
+All four acceptance criteria hold. No defects. I changed no code and wrote nothing to `swa_live` (read-only dump only).
+
+**What I ran**
+1. **Dump file.** `swa_live-20261209-093433.sql` is 40,181 bytes and has 12 `CREATE TABLE` (the 12 names match the counts file), one `-- Dump completed` footer, 8 `INSERT` statements, and no `CREATE DATABASE` or `USE`. The `.counts.txt` beside it says before and after were identical.
+2. **Restore into my own DB.** `backup-live.ps1 -RestoreFile <that dump> -RestoreTo swa_qa_swa2bk_test`. Restored counts: `_migrations` 15, `booking_payment` 4, `booking_request` 5, `contact_inquiry` 0, `conversation` 0, `message` 0, `notification` 51, `password_reset_tokens` 0, `provider_profile` 6, `provider_service` 6, `service_category` 8, `users` 19. These equal the counts file line for line.
+3. **Match with live, independently.** I ran one extra dump (`swa_live-20261209-093729.sql`, "counts stable during dump"). Its live counts are identical to the above. The two dumps differ in 0 lines (ignoring the timestamp footer), so live data was unchanged between 09:34 and 09:37. This extra dump and its counts file are still in `.swa\backups\`; I deleted nothing.
+4. **Payment proofs.** On the restored DB `booking_payment.proof_data` has 4 non-null rows, 190 bytes in total, as in the handoff (lengths only, no content read).
+5. **Guards, by test (all refused before any connection):**
+   - `-RestoreTo` of `swa_live`, `swa_live_test_x`, `a-b_test` and `x;drop_test`: "Restore target must be a database whose name ends in _test".
+   - Only one of `-RestoreFile` / `-RestoreTo`: refused.
+   - A `test-db.env` whose host is `db.example.com` (fake profile folder, dummy dump): "Restore goes only to the local MySQL".
+   - A missing login file: "Login file not found".
+   - The dump database is the constant `$Live = "swa_live"`. There is no parameter that changes it, so there is nothing to bypass.
+6. **No secret shown.** The script printed only table names, counts and the file name. Count-only checks (values never printed): the `tidb.env` password and user appear in 0 of the tracked files under `deploy/render` and in this assignment file, and the password is not in the dump. No `swa-live-*` temp files were left in `%TEMP%`. `git status` in the worktree is clean and no dump or `.env` is tracked.
+7. **NOTES.md** matches the script (fixed `swa_live`, default `tidb.env` and `-EnvFile`, verified TLS, newest 14 kept, no `--single-transaction` and why, `_test`-only local restore, the dump stays under `.swa\backups\`).
+8. **Cleanup.** I dropped `swa_qa_swa2bk_test`. `SHOW DATABASES` shows no `swa_qa_swa2bk*` and no `swa_swa2_bk_test`.
+
+**Observations (not defects, no action needed for PASS)**
+- The `_migrations` count of 15 is expected (001 to 014 plus 016; 015 is reserved for A2).
+- No `--single-transaction`, so the dump is not a snapshot of one instant. For a busy site the before/after count check is a weaker guarantee. It held today; my two dumps were byte-identical.
+- `-Keep 0` would delete the dump just written (line 116). Harmless with the default of 14. Guard it if the script is ever scheduled with a parameter.
+- The `_test` regex accepts a name ending in a trailing newline (.NET `$`). Harmless, because the name is only used inside backticks in SQL. Use `\z` if tightened.
+- The `-EnvFile` host is not validated. The database name is fixed, and the login decides what the dump can see.
+- A dump taken with the root login is the same data a later `backup` login should produce. Re-check with `-EnvFile tidb-backup.env` once Derek's login exists (the handoff already says so).
+- Not checked: the `SWA-Staging-Backup` task recommendation. It is a decision for the user, not a code check.
