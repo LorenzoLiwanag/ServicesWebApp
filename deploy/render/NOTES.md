@@ -103,6 +103,14 @@ This is a schema check, not a deploy: only the first real deploy proves the buil
    page: Render adds random characters to a subdomain that is already taken, so it may not be
    `worksforyou.onrender.com`.
 
+## Backups of swa_live
+
+- `deploy/render/backup-live.ps1` dumps `swa_live` (the name is fixed in the script) to `%USERPROFILE%\.swa\backups\swa_live-<stamp>.sql`, plus a `.counts.txt` with row counts per table, and keeps the newest 14. Login file: `-EnvFile` (default `tidb.env`, in `%USERPROFILE%\.swa\`).
+- TLS is verified (`ssl-mode=VERIFY_IDENTITY`, CA bundle from Node's public roots), like `DB_SSL=true` in the app. The password goes in a private temp option file, deleted right after.
+- No `--single-transaction`: it issues `SAVEPOINT`, which TiDB rejects (error 1305). Tables are read one after another; the counts taken before and after the dump say whether rows moved (`counts stable during dump`).
+- Restore check, local MySQL only, target name must end in `_test`: `backup-live.ps1 -RestoreFile <dump> -RestoreTo swa_<ID>_test` (login from `test-db.env`), then it prints the restored row counts. Drop the database afterwards.
+- The dump contains password hashes and payment proofs. Keep it under `.swa\backups\`, never in the repo.
+
 ## Known limits
 
 - Free web services sleep after idle time; UptimeRobot pings `/api/health` every 5 minutes to prevent it.
