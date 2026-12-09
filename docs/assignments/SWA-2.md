@@ -107,3 +107,21 @@ Before each step, the team says "ready for S<n>". If a screen looks different, s
 What this shows: the start command's `ensure-database` and migrations ran on the app login, the site reads `swa_live` through it, proofs stored in the database come back intact, and the admin login works after the redeploy. The counts agree with the backup counts (categories 8, services 6, 4 proofs).
 
 Not covered here: that the old root and admin passwords fail (step 6, after S2 and S3), and any write path (bookings, registration), which this check avoided on purpose. S2 is clear from QA's side.
+
+## Step 6 verification (Quentin, 2026-12-09, after S2 and S3)
+
+**PASS.** The old root login and the old admin password are both dead, and the site works. Nothing secret was printed; I show only codes, statuses and counts. No writes anywhere. Backup, grants and the test login are covered by the earlier verdicts, not repeated: `SWA2-BK.md` (PASS `6661191`) and `SWA2-DB.md` (PASS `3874307`).
+
+| Check | Result |
+|---|---|
+| (a) Old root login from `%USERPROFILE%\.swa\tidb.env`, one attempt over verified TLS | **Refused**, `ER_ACCESS_DENIED_ERROR` (1045) |
+| (a) `test-db-tidb.env` | It holds the same root login as `tidb.env` (same host, user and password; user is `.root`), so the refusal above covers it. It is dead and belongs in S4 cleanup with the user's OK |
+| (b) Old admin password from `staging-admin.txt` (last modified 2026-12-06, so it is the old one), **one attempt** on `/api/auth/login` | **Refused**: HTTP 400 `Invalid email or password`, no token, no `Retry-After` |
+| (c) `GET /`, `/admin`, `/api/health` | 200, 200, 200 |
+| (c) `GET /api/services/browse`, `/api/services/categories` | 200 with 6 and 8 rows, as in the backup |
+| New logins after the root reset (`tidb-app.env`, `tidb-backup.env`, `tidb-test.env`) | Each still connects over verified TLS. `swa_live.users` = 19 on app and backup, `SELECT 1` on test |
+
+**Not tested:**
+- **(d)** A JWT issued before S1. I did not keep one, so I cannot show that an old token is rejected. The only evidence is the S1 record: the new `JWT_SECRET` was set and every session was signed out. My step 2c login (after S1) was issued under the new secret.
+- The new admin password. The user typed it himself, and I don't have it. This check did not log in as admin.
+- The second root reset ran blind (see `SWA2-OPS.md`). The first reset's leaked value was replaced. What I proved is that the root login stored on this PC no longer works. I can't prove the leaked value is dead, only that the stored one is, since I don't hold either.
