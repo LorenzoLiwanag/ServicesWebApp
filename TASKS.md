@@ -11,7 +11,7 @@ Objectives come from the user or ORCA (PROTOCOL §4). Lifecycle: received · req
 | ID | From | Objective | Lifecycle | Record | Next action |
 |---|---|---|---|---|---|
 | SWA-1 | ORCA (user, 2026-12-07) | Adopt PROTOCOL.md in this project (DEC-016) | completed and verified (ORCA PASS on `ed142ec`) | `C:\Users\liwan\GRAND-ORCHESTRATOR\briefs\SWA-1.md` | None |
-| SWA-2 | ORCA (user, 2026-12-09, unparked) | Security fixes: back up live data, rotate the exposed database and admin logins, restricted test user, npm audit review, old backup task | in progress | `docs/assignments/SWA-2.md` | SWA2-BK running; waiting on the user's decision A/B (logins) before step 2 |
+| SWA-2 | ORCA (user, 2026-12-09, unparked) | Security fixes: back up live data, rotate the exposed database and admin logins, restricted test user, npm audit review, old backup task | in progress | `docs/assignments/SWA-2.md` | Backup done (SWA2-BK in QA); waiting on the user's decision A/B (logins) before step 2 |
 
 ## 1. Phase gates
 
@@ -92,7 +92,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | HOST5 | Render config, data copy, user guide | Miles | Arthur, Quentin | `s10/HOST5-render-config` | **Merged** `6be8fd2` (QA PASS `db02840`). Not yet proven on real TiDB or Render |
 | HOST7 | Go live on Render | Miles | Quentin | `s10/HOST7-go-live` / `.claude/worktrees/HOST7` | **Done**: live at https://worksforyou.onrender.com, QA PASS 235e945 (data identical to staging, proofs OK, lockout per visitor). UptimeRobot every 5 min |
 | UI1 | Quick UI fixes (audit §6 items 1–9), DEC-014 | Sofia | Quentin | `s7/UI1-quick-fixes` / `.claude/worktrees/UI1` | **Done**: merged e92895c, QA PASS 7ec9d8d. A2 (pending-user role and phone) skipped, needs backend |
-| SWA2-BK | SWA-2 step 1: live backup and restore check | Miles | Quentin | `s10/SWA2-BK-live-backup` / `.claude/worktrees/SWA2-BK` | **In progress** |
+| SWA2-BK | SWA-2 step 1: live backup and restore check | Miles | Quentin | `s10/SWA2-BK-live-backup` / `.claude/worktrees/SWA2-BK` | **In QA** (handoff 18c7638: 12 tables, restore identical) |
 | HOST6 | Suite on real TiDB Cloud | Quentin | Derek | `s4/HOST6-tidb-run` | **Merged** (QA PASS `79c9bc7`) |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
 | A3 | Phase A / A3 / Stream 2 | Miles | Derek (security) | `s2/A3-admin-script` | **Merged** `edc40e1` (QA PASS). `npm test` on main: 16/16. C8 note: run `create-admin` with `NODE_ENV=production` |
