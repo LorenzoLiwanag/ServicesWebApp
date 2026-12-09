@@ -51,6 +51,14 @@
   - Redeploy trigger "Environment updated" took 2m4s and is Live on commit `34c96da`, so no code changed. `/api/health` and the home page return 200.
   - The start command runs `ensure-database` and the migrations on the new login before the server starts, so the app login works.
   - Every session was signed out, and the login limiter reset on the redeploy.
+- **S2 (2026-12-09, Miles, after the user's "go"):**
+  - First root reset: TiDB Connect > Reset Password > "Sure, reset it". The old root login is refused (`ER_ACCESS_DENIED_ERROR`, tested from this PC). The site was unaffected (`/api/health` 200, it runs on the `app` login).
+  - **The slip (guardrail breach):** after the reset, Miles's check script printed the dialog text; the masking regex missed it, so the **new root password (16 characters) went into Miles's Orca chat transcript**. It was not copied anywhere, not screenshotted, and the page was reloaded (TiDB never shows it again). Miles reported it to Adrian at once.
+  - **Second root reset ("blind"), approved by Adrian and the user's "go":** the same click sequence by fixed roles only, no page text, DOM, accessibility tree or screenshot read from clicking Reset until the page was reloaded; errors print only the step name and exception type. It ran without failure and the dialog was gone after the reload. The leaked value is therefore replaced, and the new root password has never been seen or stored. It could not be proved by trying the leaked value (ruled out). Evidence afterwards: `/api/health` 200 and the home page 200.
+  - Fix for the future: Miles's browser scripts no longer print page text near secrets; they print counts, labels or step names only. The second root password is stored nowhere, as planned.
+  - Residual: the first (leaked) password exists in Miles's session log until that log is cleaned up; it is now invalid.
+- **S3:** in progress. The Brave window is at `worksforyou.onrender.com/login`; the user signs in as admin and types the new password himself. Miles reads no field and takes no screenshot on these pages.
+- Browser: Brave in Miles's own profile `%USERPROFILE%\.swa\brave-profile` (CDP port 9334), still open. An earlier Chromium window (profile `%USERPROFILE%\.swa\browser-profile`) was closed.
 
 ---
 
