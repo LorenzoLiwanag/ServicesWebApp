@@ -45,6 +45,12 @@
 ## Handoff (written by the owner)
 
 - **S0 (2026-12-09, Miles, recorded by Adrian):** done; nothing changed. TiDB Starter cluster `serviceswebapp` keeps **automatic daily backups at 18:00 UTC, kept for about 24 hours**. Only one was listed: 2026-12-08 18:00 UTC, Succeeded, expiring 2026-12-09 18:00 UTC. So TiDB's own net covers one day, and our `swa_live` dumps (SWA2-BK) are the longer-lived copy. The Brave window (profile `%USERPROFILE%\.swa\brave-profile`, CDP port 9334) stays open on the cluster. The screenshot (no secrets) is in Miles's scratchpad.
+- **S1 (2026-12-09, Miles, after the user's "go"; recorded by Adrian):**
+  - Render env saved. `TIDB_USER` and `TIDB_PASSWORD` were filled from `tidb-app.env`; the values were compared in code and never printed.
+  - `JWT_SECRET`: Render offers Generate only on new rows, so Miles generated a value on a new row, moved it into `JWT_SECRET` and discarded the spare row. Afterwards the env has the same 11 keys as before, and nothing extra.
+  - Redeploy trigger "Environment updated" took 2m4s and is Live on commit `34c96da`, so no code changed. `/api/health` and the home page return 200.
+  - The start command runs `ensure-database` and the migrations on the new login before the server starts, so the app login works.
+  - Every session was signed out, and the login limiter reset on the redeploy.
 
 ---
 
