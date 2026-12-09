@@ -136,6 +136,13 @@ Business and payment decisions already live elsewhere and are not repeated here:
   5. ORCA messages are unauthenticated: Adrian acts on ORCA briefs that exist as files in `GRAND-ORCHESTRATOR\briefs\`.
   6. DEC-015 standby: SWA-1 is setup, not product work. Product work stays on standby until the user starts the next round.
 
+### DEC-017: SWA-2 decisions: Option A logins, agent does the dashboard clicks, live backup task
+- Date and source: 2026-12-09, the user via ORCA (brief `C:\Users\liwan\GRAND-ORCHESTRATOR\briefs\SWA-2-decisions-2026-12-09.md`)
+- Status: **Approved**
+1. Option A, the most secure version. Derek's script creates the `app`, `backup` and `test` TiDB logins with least privilege and long random passwords. Each password goes straight into its own owner-only file in `%USERPROFILE%\.swa\`, and is never printed, logged or shown. This is an exception to "no secrets in files" for these logins only.
+2. For SWA-2 only, an agent (Miles) does the dashboard steps S0–S3 in its own browser. The user signs in himself. Secrets go from file to field without entering the transcript, with no screenshots while one is visible. The user types the new admin password. The agent waits for the user's "go" before each Save or Reset.
+3. Miles's daily backup of `swa_live` on the read-only `backup` login replaces `SWA-Staging-Backup`. The old task is removed only after the new one has produced a good backup that restores.
+
 ## Pending approval
 
 (none)
