@@ -11,7 +11,7 @@ Objectives come from the user or ORCA (PROTOCOL §4). Lifecycle: received · req
 | ID | From | Objective | Lifecycle | Record | Next action |
 |---|---|---|---|---|---|
 | SWA-1 | ORCA (user, 2026-12-07) | Adopt PROTOCOL.md in this project (DEC-016) | completed and verified (ORCA PASS on `ed142ec`) | `C:\Users\liwan\GRAND-ORCHESTRATOR\briefs\SWA-1.md` | None |
-| SWA-2 | ORCA (user, 2026-12-09, unparked) | Security fixes: back up live data, rotate the exposed database and admin logins, restricted test user, npm audit review, old backup task | in progress | `docs/assignments/SWA-2.md` | Steps 1–3 verified (Quentin step 6 PASS 1142823). Daily backup done (SWA2-BT); npm audit merged (SWA2-AUD). Waiting on the user: push OK, then S4 cleanup with the user's OK. Decisions: DEC-017 |
+| SWA-2 | ORCA (user, 2026-12-09, unparked) | Security fixes: back up live data, rotate the exposed database and admin logins, restricted test user, npm audit review, old backup task | in progress | `docs/assignments/SWA-2.md` | Steps 1–3 verified (Quentin step 6 PASS 1142823). Daily backup done (SWA2-BT); npm audit merged (SWA2-AUD). Pushed 12508b8 (user OK); S4 cleanup done. Waiting on Quentin's post-deploy check. Decisions: DEC-017 |
 
 ## 1. Phase gates
 
@@ -75,8 +75,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 
 | File or path | Locked by | Since |
 |---|---|---|
-| `deploy/render/backup-live.ps1` | SWA2-BK | 2026-12-09 |
-| `deploy/render/NOTES.md` | SWA2-BK, then SWA2-DB (separate sections; SWA2-DB merges second) | 2026-12-09 |
+| (none) | | |
 
 ## 6. Assignments
 
@@ -97,7 +96,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | SWA2-DB | SWA-2 steps 2a and 3: app, backup and test TiDB logins (DEC-017) | Derek | Quentin | `s3/SWA2-DB-tidb-logins` / `.claude/worktrees/SWA2-DB` | **Merged** (QA PASS 3874307) |
 | SWA2-OPS | SWA-2 steps S0–S3 in the agent's browser (DEC-017) | Miles | Quentin | none | **Done** S0–S3 (S2 slip: the new root password was printed in Miles's transcript, then a blind second reset; see the file). Verified by Quentin step 6 |
 | SWA2-BT | SWA-2 step 5: daily live backup task, then remove the old task (DEC-017 item 3) | Miles | Quentin | `s10/SWA2-BK-live-backup` / `.claude/worktrees/SWA2-BK` | **Done**: merged a39bd98 (QA PASS 54d735a); re-registered from main, path rechecked by Quentin |
-| SWA2-AUD | SWA-2 step 4: npm audit review, safe fixes only | Miles | Quentin | `s2/SWA2-AUD-npm-audit` / `.claude/worktrees/SWA2-AUD` | **Merged** (QA PASS 3af8868). Live only after the push (needs the user's OK) |
+| SWA2-AUD | SWA-2 step 4: npm audit review, safe fixes only | Miles | Quentin | `s2/SWA2-AUD-npm-audit` / `.claude/worktrees/SWA2-AUD` | **Done**: merged, pushed 12508b8 (QA PASS 3af8868) |
 | HOST6 | Suite on real TiDB Cloud | Quentin | Derek | `s4/HOST6-tidb-run` | **Merged** (QA PASS `79c9bc7`) |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
 | A3 | Phase A / A3 / Stream 2 | Miles | Derek (security) | `s2/A3-admin-script` | **Merged** `edc40e1` (QA PASS). `npm test` on main: 16/16. C8 note: run `create-admin` with `NODE_ENV=production` |
@@ -123,9 +122,8 @@ In Phase B, Stream 7 (Reviews) and Stream 4 can start in parallel once Stream 1 
 | Worktree | Branch | Owner | Note |
 |---|---|---|---|
 | `.claude/worktrees/kind-almeida-e91d14` | `claude/kind-almeida-e91d14` | (older) | Has uncommitted work. **Do not touch** |
-| `.claude/worktrees/HOST7` | `s10/HOST7-go-live` | Miles | |
-| `.claude/worktrees/UI1` | `s7/UI1-quick-fixes` | Sofia | |
-| `.claude/worktrees/LIVE1` | `s10/LIVE1-free-test-site` | Miles | |
+
+All other assignment worktrees are removed and their branches kept. Empty leftover folders, not registered as worktrees: `SWA2-DB` and `SWA2-AUD`, which are held open by Derek's and Miles's chats and can be deleted once those close; and `A10`, `A1A5`, `A8`, `HOST3` and `HOST5`, which are older and still to be checked.
 
 ## 9. Follow-ups logged (not scheduled)
 
@@ -147,4 +145,6 @@ In Phase B, Stream 7 (Reviews) and Stream 4 can start in parallel once Stream 1 
 - From A1A5 (Derek): an admin demoted with SQL needs both `role` and `approval_status` set. Add this to the runbook (C7) and to Stream 9.
 - From SWA-2 S3 (user, 2026-12-09): the admin portal has no link to `/profile`, so an admin can only reach "change password" by typing the URL. Small, for Sofia.
 - From SWA2-DB (Derek): once root is reset, no login can run a migration that needs DROP or TRUNCATE. The user resets root in the TiDB console for that one run (`deploy/render/NOTES.md`).
-- S4 cleanup (needs the user's OK): `%USERPROFILE%\.swa\tidb.env`, `test-db-tidb.env` and `staging-admin.txt` hold dead passwords; the Brave profile `%USERPROFILE%\.swa\brave-profile` holds signed-out sessions. Also the `SWA2-DB` worktree folder (removal was refused while in use).
+- From SWA2-AUD (Miles): upgrade `nodemailer` to 10.x before real emails (B2); upgrade `react-router-dom` to 7.x in its own small assignment (Sofia); the remaining 60 frontend warnings are build tooling, deferred to F1.
+- From SWA2-BT (Miles): the daily backup runs only while the user is logged in on this PC, and TiDB keeps its own backups about 24 h. Consider a periodic off-PC copy of `.swa\backups` (sensitive: it holds password hashes and proofs).
+- S4 cleanup **done** 2026-12-09 (the user's OK): `tidb.env`, `test-db-tidb.env`, `staging-admin.txt`, `brave-profile` and `browser-profile` deleted; worktrees SWA2-BK, SWA2-AUD, HOST7 and UI1 removed (branches kept).
