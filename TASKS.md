@@ -2,7 +2,7 @@
 
 Adrian is the only editor. The phase scope comes from `PLAN.md` §5 and the streams from §8. This file only tracks status, so it does not repeat them.
 
-Last updated: 2026-12-09 (Adrian). Project unparked by the user (ORCA brief SWA-2). Active: SWA-2 security fixes; SWA2-BK (Miles).
+Last updated: 2026-12-09 (Adrian). SWA-2 security fixes completed and verified (pushed 12508b8, post-deploy PASS 9844d11). No active assignments.
 
 ## 0. Objectives
 
@@ -11,7 +11,7 @@ Objectives come from the user or ORCA (PROTOCOL §4). Lifecycle: received · req
 | ID | From | Objective | Lifecycle | Record | Next action |
 |---|---|---|---|---|---|
 | SWA-1 | ORCA (user, 2026-12-07) | Adopt PROTOCOL.md in this project (DEC-016) | completed and verified (ORCA PASS on `ed142ec`) | `C:\Users\liwan\GRAND-ORCHESTRATOR\briefs\SWA-1.md` | None |
-| SWA-2 | ORCA (user, 2026-12-09, unparked) | Security fixes: back up live data, rotate the exposed database and admin logins, restricted test user, npm audit review, old backup task | in progress | `docs/assignments/SWA-2.md` | Steps 1–3 verified (Quentin step 6 PASS 1142823). Daily backup done (SWA2-BT); npm audit merged (SWA2-AUD). Pushed 12508b8 (user OK); S4 cleanup done. Waiting on Quentin's post-deploy check. Decisions: DEC-017 |
+| SWA-2 | ORCA (user, 2026-12-09, unparked) | Security fixes: back up live data, rotate the exposed database and admin logins, restricted test user, npm audit review, old backup task | completed and verified | `docs/assignments/SWA-2.md` | None. Follow-ups in §9 |
 
 ## 1. Phase gates
 
