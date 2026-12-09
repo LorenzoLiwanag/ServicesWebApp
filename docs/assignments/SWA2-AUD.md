@@ -150,4 +150,51 @@ Fixed by `npm audit fix` (34): @babel/core, @babel/plugin-transform-modules-syst
 
 ---
 
-## QA verdict: PENDING
+## QA verdict: PASS (Quentin, 2026-12-09, handoff commit 2e034f1)
+
+The lockfile-only change is safe to push. I found no defects. I changed no code and wrote nothing to live data. The remaining warnings are judged correctly (details below). Nothing secret was printed.
+
+**1. Only lockfiles changed, nothing major.**
+- `git diff b6bda62 HEAD` lists `Backend/package-lock.json`, `services-web-app/package-lock.json` and this file. No `package.json` changed. In both lockfiles the root dependency lists are identical to before.
+- I compared every resolved version, old lockfile against new. **No major-version move** in either folder.
+- `npm ls --all` after `npm ci` in `Backend/` exits 0, so every installed version satisfies the range of every package that depends on it, `package.json` included.
+- Frontend `npm ls` flags one item, `yaml@1.10.2` against `^2.4.2` from a tailwind-side `postcss-load-config`. It is **not new**: `yaml` is the same 1.10.2 in the old lockfile and does not appear in the diff.
+
+**2. Backend runtime changes (what the live site runs).**
+- Unchanged: `express` 5.2.1, `bcrypt` 6.0.0, `jsonwebtoken` 9.0.3, `express-rate-limit` 8.5.2, `cors` 2.8.6.
+- Bumped within the existing `^` range, all minor or patch:
+  - `multer` 2.4.0 → 2.5.0, `mysql2` 3.20.0 → 3.26.4, `nodemailer` 8.0.10 → 8.0.11.
+  - `body-parser` 2.2.2 → 2.4.0, `type-is` 2.0.1 → 2.1.0, `qs` 6.15.0 → 6.17.1, `path-to-regexp` 8.3.0 → 8.4.2 (Express 5's router), `proxy-addr` 2.0.7 → 2.0.8, `iconv-lite` 0.7.2 → 0.7.3.
+  - `ip-address` 10.2.0 → 10.7.7, `lru.min` 1.1.5, `sql-escaper` 1.3.3 → 1.10.3.
+  - Small helpers: `hasown`, `es-object-atoms`, `object-inspect`, `side-channel` and `side-channel-list`.
+- Added `content-type` 2.1.0 (nested under `body-parser` and `type-is`). Removed `denque` and `named-placeholders`, which `mysql2` no longer uses.
+- The biggest jump is `mysql2` (six minors, and its internals changed), so I tested it beyond the suite (item 4).
+
+**3. Counts, rerun by me** (`npm audit` on the old lockfiles with the project name stripped, and on the new ones):
+
+| folder | before (crit / high / mod / low = total) | after |
+|---|---|---|
+| `Backend/` | 1 / 6 / 1 / 0 = 8 | 0 / 1 / 0 / 0 = **1** (`nodemailer`) |
+| `services-web-app/` | 4 / 37 / 49 / 5 = 95 | 1 / 17 / 40 / 4 = **62** |
+
+Both match the handoff.
+
+**4. Tests, on Node 24.11.0 / npm 11.6.4.**
+- `npm ci` in `Backend/`: OK. `npm test` on my own local `swa_swa2_aud_test`: **37 tests, 37 pass, 0 fail**. I dropped the database afterwards.
+- `node Backend/src/utils/money.js`: `money.js: all checks passed`.
+- Frontend, in a clean copy outside the repo (`git archive HEAD services-web-app`): `npm ci` OK; `CI=true npm test -- --watchAll=false`: **3 suites, 8 tests, all pass**; `npm run build`: "The build folder is ready to be deployed."
+- **Extra: the new `mysql2` on the real TiDB Cloud**, which the local suite can't show. Using the `swa_test` login in a throwaway `swa_qa_aud_test` (never `swa_live`), with the app's own pool over verified TLS:
+  - `ensure-database` and `migrate.js` applied all 15 migrations, giving 12 tables.
+  - `execute` with placeholders works; `DECIMAL(10,2)` reads back as `950.00`; a 200 KB blob round-trips byte for byte; conditional `UPDATE ... WHERE status = ?` returns affectedRows 1 and then 0; a rolled-back transaction leaves no row; `IN (?)` works; the session time zone is `+08:00`.
+  - I dropped the database (the test login sees none left).
+  - I did **not** run the full 37-test suite on the cluster (request-unit quota; Adrian's brief asked for a local `_test` DB).
+
+**5. Reachability claims check out.**
+- **`nodemailer` (the one remaining backend warning):** `emailService.js` calls only `createTransport` and `sendMail({from, to, subject, html, text})`: no `raw`, attachments, DKIM or `list`, so the file-read and URL advisories don't apply. `sendEmail` returns before any of that when `EMAIL_DEV_MODE === "true"`, and `render.yaml` sets it to `"true"`. I did not read Render's dashboard, so I can't confirm the live value beyond the blueprint and Miles's S1 record. The address-parser advisories will apply once real email is on, because `to` comes from sign-up and the contact form. Upgrading to 10.x before B2 is right.
+- **`react-router` 6.30.6 and `react-router-dom` 6.30.6 (the only frontend packages shipped to visitors, with `@remix-run/router` 1.23.4):** the app uses only `BrowserRouter` (no data routers, no SSR). Every `navigate()` and `<Link to>` is a fixed path or a fixed prefix with a server-supplied numeric id (`/service/<id>`, `/messages?conversation=<id>`, `/services?<own search>`). I found no target built from a free URL or query value. The only query values read are the `conversation` id and the reset `token`. So the open-redirect advisories need something the app doesn't do. Low exposure, as Miles says. Upgrade to 7.x in its own assignment.
+- **The other frontend warnings** are `react-scripts` and its tooling. The frontend changes in the shipped bundle are only `react-router`, `react-router-dom` and `@remix-run/router`; everything else changed is build or test tooling. npm's own "fix" for them is `react-scripts@0.0.0`, so deferring to F1 is right. The optional `underscore` override is a fair idea, and not needed for this PASS.
+
+**Observations (not defects)**
+- The audit "runtime" label is meaningless for the frontend, because CRA lists everything under `dependencies`. Judge the frontend by what reaches the bundle, as above.
+- Not proven: a Render build on Node 24. `npm ci` and the build pass on Node 24.11 here, but only a real deploy proves Render's. Push only with the user's OK, as the handoff says.
+- After the push, a quick site check like step 2c (home, `/api/health`, one admin login, an admin read, a proof opening) is worth doing. I can run it on request.
