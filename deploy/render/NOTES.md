@@ -110,6 +110,7 @@ This is a schema check, not a deploy: only the first real deploy proves the buil
 - No `--single-transaction`: it issues `SAVEPOINT`, which TiDB rejects (error 1305). Tables are read one after another; the counts taken before and after the dump say whether rows moved (`counts stable during dump`).
 - Restore check, local MySQL only, target name must end in `_test`: `backup-live.ps1 -RestoreFile <dump> -RestoreTo swa_<ID>_test` (login from `test-db.env`), then it prints the restored row counts. Drop the database afterwards.
 - The dump contains password hashes and payment proofs. Keep it under `.swa\backups\`, never in the repo.
+- Daily task (SWA2-BT): `backup-live.ps1 -Register -EnvFile tidb-backup.env` registers `SWA-Live-Backup` (read-only `backup` login). Triggers: daily 03:00 and at logon, with `StartWhenAvailable`. It runs as the user, interactive only, **so it needs the user to be logged in** (no stored Windows password); a day with the PC off or nobody logged in has no dump. `-IfOlderThanHours 20` in the task makes a logon run skip when a dump from the last 20 h exists, so logons don't push older dumps out of the newest-14 window. `-Keep` below 1 is refused. The task runs the script from the path it was registered from: re-run `-Register` from the main checkout so it doesn't point into a worktree.
 
 ## Logins (SWA2-DB)
 
