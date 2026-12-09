@@ -75,4 +75,28 @@
 
 ---
 
-## QA verdict: PENDING
+## QA verdict: PASS (Quentin, 2026-12-09, handoff commit fffd974)
+
+All four acceptance criteria hold. I found no defects. I changed no code, deleted nothing and registered nothing. I did not start the task. The only things I wrote were my own local `swa_qa_swa2bt_test` database, which I dropped, and read-only SELECTs on live.
+
+**What I checked**
+1. **Task `SWA-Live-Backup` (read from the scheduler, not from the handoff).**
+   - State Ready. Principal `liwan`, logon type **Interactive**, run level Limited, so it runs only while the user is logged in, as the handoff says plainly.
+   - Triggers: a daily one at 03:00 and an at-logon one.
+   - Action: `powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "<worktree>\deploy\render\backup-live.ps1" -EnvFile tidb-backup.env -IfOlderThanHours 20`. So it uses the read-only `backup` login.
+   - Settings: StartWhenAvailable on, network required, 30-minute limit, runs on battery.
+   - Last result **0** (last run 2026-12-09 10:24:33), next run 2026-12-10 03:00. The action text contains no password, secret or token.
+2. **Old task.** `SWA-Staging-Backup` no longer exists. `SWA-Live-Backup` is the only `SWA*` task. The four `swa_staging-*.sql` files (2026-12-06) and `deploy/local-tunnel/backup-staging.ps1` are still there. No backup was deleted: the folder holds 4 `swa_live-*.sql` dumps (with counts files) plus the 4 staging dumps.
+3. **Newest dump restores, counts equal live.** `swa_live-20261209-102437.sql` (40,198 bytes) restored into my own `swa_qa_swa2bt_test`. I took live counts myself with read-only `SELECT COUNT(*)` as the `swa_backup` login, and diffed them against the restored counts: **IDENTICAL**. All 12 tables: `_migrations` 15, `booking_payment` 4, `booking_request` 5, `contact_inquiry` 0, `conversation` 0, `message` 0, `notification` 51, `password_reset_tokens` 0, `provider_profile` 6, `provider_service` 6, `service_category` 8, `users` 19. The restored `proof_data` has 4 rows and 190 bytes in total, as before. I dropped my database (none left, and no `swa_swa2_bt_test`).
+4. **Why this dump is 17 bytes bigger than the earlier ones (40,181).** Only the `users` INSERT line changed, in row 0, in three fields: `password_hash`, `updated_at` and `password_changed_at`. That is the admin password change in S3. Everything else in the two dumps is identical. I compared by field position and printed no values.
+5. **Guards, by test (all refused or skipped before any connection):**
+   - `backup-live.ps1 -Keep 0` and `-Keep -1`: "-Keep must be at least 1 (a run must never delete the dump it just wrote)."
+   - `backup-live.ps1 -EnvFile tidb-backup.env -IfOlderThanHours 20`: "Skipped: newest dump ... is younger than 20 h", with no connection made.
+   - Code read: the `-Keep` check is placed before `-Register`, restore and backup. `-Register` only reads the login file's key names and sets the task up. It never connects.
+6. **No secret printed.** Everything I saw was task metadata, file names, sizes and counts. No `swa-live-*` temp files are left in `%TEMP%`.
+
+**Observations (not defects)**
+- The task runs the script from `.claude/worktrees/SWA2-BK`. This is known. After the merge, Miles re-registers it from the main checkout and I recheck the path in one line.
+- Frequency is about one dump per day, not necessarily at 03:00. With `-IfOlderThanHours 20`, a dump made at a 09:00 logon makes the next 03:00 run skip (18 h), and the next 09:00 logon takes the dump. A day with the PC off or nobody logged in has no dump. That limit is stated in the handoff and in `NOTES.md`.
+- The task's `Hidden` setting is False. `-WindowStyle Hidden` stops the console from staying open but may flash for a moment at logon. This is cosmetic.
+- All live data sits on this PC and in TiDB's 24-hour built-in backup. An off-PC copy is Miles's recommendation and is not part of this PASS.
