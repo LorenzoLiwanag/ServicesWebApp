@@ -1,0 +1,45 @@
+# SWA2-OPS: Dashboard steps S0–S3, done in the agent's own browser
+
+## Brief (written by Adrian)
+
+| Field | Value |
+|---|---|
+| PLAN phase / item / stream | SWA-2 security fixes, steps 1b and 2b–2e / Stream 10 |
+| Accountable owner | Miles |
+| Supporting agents (and their role) | Quentin checks the site after S1 and verifies everything in SWA-2 step 6. Derek supplies the login files (SWA2-DB) |
+| Effort | high |
+| Branch / worktree | none (no repo changes). Record evidence in this file on `main` through Adrian, or on branch `s10/SWA2-BK-live-backup` if you prefer |
+| Depends on | S0: nothing. S1: SWA2-DB handoff (the `tidb-app.env` file exists and is proven) |
+
+**Objective.** Do the click steps S0–S3 from `docs/assignments/SWA-2.md` for the user, in your own browser, under the guardrails in ORCA's decisions brief §2 (`C:\Users\liwan\GRAND-ORCHESTRATOR\briefs\SWA-2-decisions-2026-12-09.md`). Read both documents first.
+
+**Guardrails (from the user; not negotiable).**
+- **Use a browser that your own session controls.** For example, a headed Playwright Chromium with its own profile, kept outside the repo, under `%USERPROFILE%\.swa\` or your scratch folder. Never take over the user's desktop or their own browser.
+- **The user signs in himself** in that window: Render, TiDB Cloud and the site. Never ask for, type or store his sign-in passwords.
+- **Secrets never enter your transcript.**
+  - Fill the `TIDB_USER` and `TIDB_PASSWORD` values straight from `%USERPROFILE%\.swa\tidb-app.env` into the field: either the browser script reads the file and fills it, or a non-printing clipboard pipe followed by a paste and a clipboard clear.
+  - Never `cat`, echo or quote a secret, and never print a page's text while a secret is in it.
+  - Never take a screenshot while a secret is visible: not after pasting, and not while the TiDB reset dialog is open.
+  - Use Render's own **Generate** for `JWT_SECRET`.
+- **Before each Save or Reset**, tell the user in one line what will change, and wait for his "go" in your chat. The user talks to you directly here (CLAUDE.md §8). The S1 Save redeploys the live site.
+- **S2:** if TiDB shows the new root password, don't screenshot it or read it, and don't store it. If you can't finish without seeing it, the user clicks that one button himself.
+- **S3:** the user types the new admin password himself, or uses his password manager. You only bring him to the field.
+- **Stop on anything unexpected**: a screen that doesn't match, a failed deploy, a card request. Report it to Adrian.
+
+**Order.**
+1. **S0 now:** set up the browser. Have the user sign in to TiDB Cloud. Read the cluster's Backup page: does TiDB keep automatic backups, and for how long? Change nothing. A screenshot is fine here, since no secret is on that page.
+2. **S1 after Adrian says SWA2-DB passed:** in Render, set `TIDB_USER` and `TIDB_PASSWORD` from the file and Generate a new `JWT_SECRET`. Wait for the user's go, then Save. Watch the deploy until it is **Live**, then message Adrian, who sends Quentin to check the site.
+3. **S2 after Quentin's site check passes:** in TiDB, use Reset password on root. Wait for the user's go first. Store the new password nowhere.
+4. **S3:** bring the user to `worksforyou.onrender.com/profile`. He changes the admin password himself. If `/profile` has no password section for the admin, stop.
+
+**Deliverables.** A handoff below, with for each step: what was done, the time, and the evidence (Render deploy status, screenshots taken only when no secret is visible). Also note where the browser profile lives and whether you've closed it.
+
+**Out of scope.** Any other Render or TiDB setting, any deletion, pushes.
+
+---
+
+## Handoff (written by the owner)
+
+---
+
+## QA verdict: PENDING
