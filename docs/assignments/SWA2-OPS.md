@@ -26,6 +26,10 @@
 - **S3:** the user types the new admin password himself, or uses his password manager. You only bring him to the field.
 - **Stop on anything unexpected**: a screen that doesn't match, a failed deploy, a card request. Report it to Adrian.
 
+**Update from the user (2026-12-09, directly to Adrian).** "dont use chrome use brave browser just open one and do the sign in stuff and clicks for me".
+- Use **Brave** (`C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe`), driven by your automation, in its own window with a separate profile. Don't touch the user's own Brave windows or profile.
+- You do all the navigation and clicks, including the "Sign in" and "Continue with GitHub" buttons. The user only types his own account passwords and 2FA codes, or lets his password manager fill them. You never see, type or store them.
+
 **Order.**
 1. **S0 now:** set up the browser. Have the user sign in to TiDB Cloud. Read the cluster's Backup page: does TiDB keep automatic backups, and for how long? Change nothing. A screenshot is fine here, since no secret is on that page.
 2. **S1 after Adrian says SWA2-DB passed:** in Render, set `TIDB_USER` and `TIDB_PASSWORD` from the file and Generate a new `JWT_SECRET`. Wait for the user's go, then Save. Watch the deploy until it is **Live**, then message Adrian, who sends Quentin to check the site.
