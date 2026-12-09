@@ -44,6 +44,8 @@
 
 ## Handoff (written by the owner)
 
+- **S0 (2026-12-09, Miles, recorded by Adrian):** done; nothing changed. TiDB Starter cluster `serviceswebapp` keeps **automatic daily backups at 18:00 UTC, kept for about 24 hours**. Only one was listed: 2026-12-08 18:00 UTC, Succeeded, expiring 2026-12-09 18:00 UTC. So TiDB's own net covers one day, and our `swa_live` dumps (SWA2-BK) are the longer-lived copy. The Brave window (profile `%USERPROFILE%\.swa\brave-profile`, CDP port 9334) stays open on the cluster. The screenshot (no secrets) is in Miles's scratchpad.
+
 ---
 
 ## QA verdict: PENDING
