@@ -96,7 +96,8 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | SWA2-BK | SWA-2 step 1: live backup and restore check | Miles | Quentin | `s10/SWA2-BK-live-backup` / `.claude/worktrees/SWA2-BK` | **Merged** 60d079f (QA PASS 6661191). Worktree kept for the follow-up: daily task on the backup login (DEC-017 item 3), after SWA2-DB |
 | SWA2-DB | SWA-2 steps 2a and 3: app, backup and test TiDB logins (DEC-017) | Derek | Quentin | `s3/SWA2-DB-tidb-logins` / `.claude/worktrees/SWA2-DB` | **Merged** (QA PASS 3874307) |
 | SWA2-OPS | SWA-2 steps S0–S3 in the agent's browser (DEC-017) | Miles | Quentin | none | **Done** S0–S3 (S2 slip: the new root password was printed in Miles's transcript, then a blind second reset; see the file). Verified by Quentin step 6 |
-| SWA2-BT | SWA-2 step 5: daily live backup task, then remove the old task (DEC-017 item 3) | Miles | Quentin | `s10/SWA2-BK-live-backup` / `.claude/worktrees/SWA2-BK` | **In progress** |
+| SWA2-BT | SWA-2 step 5: daily live backup task, then remove the old task (DEC-017 item 3) | Miles | Quentin | `s10/SWA2-BK-live-backup` / `.claude/worktrees/SWA2-BK` | **Merged** a39bd98 (QA PASS 54d735a). Re-register from main pending |
+| SWA2-AUD | SWA-2 step 4: npm audit review, safe fixes only | Miles | Quentin | `s2/SWA2-AUD-npm-audit` / `.claude/worktrees/SWA2-AUD` | **Brief** (starts after the SWA2-BT re-register) |
 | HOST6 | Suite on real TiDB Cloud | Quentin | Derek | `s4/HOST6-tidb-run` | **Merged** (QA PASS `79c9bc7`) |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
 | A3 | Phase A / A3 / Stream 2 | Miles | Derek (security) | `s2/A3-admin-script` | **Merged** `edc40e1` (QA PASS). `npm test` on main: 16/16. C8 note: run `create-admin` with `NODE_ENV=production` |
