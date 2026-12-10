@@ -148,3 +148,23 @@
 - `Backend/test/README.md` says "Rate limiters are skipped when `NODE_ENV=test`". That is still true. The owner may add one line about the QF1 toggle (optional).
 - The `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED` note in the handoff is a local MySQL cache issue, not code. My run did not hit it.
 - Not tested: how the 429 text looks in a browser. The frontend is untouched and out of scope.
+
+---
+
+## QF post-deploy check
+
+**Checker:** Quentin, 2026-12-10, after Adrian pushed 1876fc7..7945861 (QF1 + QF2). Read-only against https://worksforyou.onrender.com: GET requests, plus 6 failed logins with one made-up email. No real account, no token, no writes, no Mark-as-done.
+
+**Result: PASS**
+
+| # | Check | Result |
+|---|---|---|
+| 1 | New bundle served | The home page served `main.f14f1124.js` for the first 46 s of my watch, then `main.5fb2d7b5.js` at about 62 s. The new file serves 200 as JavaScript, 347,765 bytes. The old name now returns the single-page app's HTML, as before. |
+| 1 | "My Profile" in the admin navbar code | Yes. The bundle holds the three admin items in order: `Link to="/admin"` "Admin Dashboard", `Link to="/admin/messages"` "Message Logs", `Link to="/profile" onClick=…` "My Profile", then the Logout button. |
+| 2 | Site and API respond | `/`, `/admin`, `/profile` and `/api/health` return 200 (health body `{"message":"API is healthy"}`). `/api/services/browse` returns 200 with the services list, and `/api/services/categories` returns 200 with categories, so the app still reads `swa_live`. |
+| 2 | Protected routes still need a token | `/api/auth/me`, `/api/admin/pending-users`, `/api/admin/message-logs`, `/api/bookings/client` and `/api/bookings/provider` all return 401. |
+| 3 | Login limiter | Logins 1 to 5 returned 400 `{"message":"Invalid email or password"}`. Login 6 returned **429**, `application/json; charset=utf-8`, `Retry-After: 899`, `RateLimit-Limit: 5`, body `{"message":"Too many login attempts. Please try again in 15 minutes."}`. The body uses the `message` key and has the new 15-minute text. |
+
+**Side effect to know about:** the limiter counts per client address. My 6 failed logins mean the address I ran this from cannot log in on the live site for about 15 minutes (until about 15 minutes after the 6th attempt). If Lorenzo is on the same network address as this computer, a sign-in from here will show the new 429 message until then. The made-up email does not exist, so no account was touched or locked.
+
+**Not covered:** a signed-in admin seeing "My Profile" in a browser on the live site (the same navbar was checked in a browser locally under QF2), and Mark as done on live (the QF1 tests cover it, and I did not touch live bookings).
