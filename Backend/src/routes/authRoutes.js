@@ -21,11 +21,11 @@ const makeLimiter = (windowMs, max, message) =>
     max,
     standardHeaders: true,
     legacyHeaders: false,
-    message: { error: message },
+    message: { message },
     skip: () => process.env.NODE_ENV === "test",
   });
 
-const loginLimiter = makeLimiter(15 * 60 * 1000, 5, "Too many login attempts. Please try again later.");
+const loginLimiter = makeLimiter(15 * 60 * 1000, 5, "Too many login attempts. Please try again in 15 minutes.");
 const registerLimiter = makeLimiter(60 * 60 * 1000, 10, "Too many registration attempts. Please try again later.");
 const forgotPasswordLimiter = makeLimiter(15 * 60 * 1000, 5, "Too many password reset requests. Please try again later.");
 const resetPasswordLimiter = makeLimiter(15 * 60 * 1000, 5, "Too many password reset attempts. Please try again later.");
