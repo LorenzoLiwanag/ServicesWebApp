@@ -69,7 +69,7 @@ The migrations on `main` are `001`–`013` (latest: `013_payment_system.sql`). *
 |---|---|---|---|
 | 014 | A4: generated live-reference column and unique index | A6A4 | **On main** |
 | 016 | Proofs in the DB: `booking_payment.proof_data MEDIUMBLOB` | HOST3 | **On main** |
-| 015 | A2: nullable `booking_request.penalty_amount` (ARCH-001 F3) | A2 (Victor) | Reserved, in progress. Lands after 016 on main: check that the migrate runner applies a lower number that arrives later |
+| 015 | A2: nullable `booking_request.penalty_amount` (ARCH-001 F3) | A2 | **On main** (10a676d); applies after 016 (proven). Not yet applied on live: applies at the next deploy |
 
 Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `review` table), and the B migration for hold-resolution columns and the RESTRICT conversion (ARCH-001 F13, F15).
 
@@ -77,7 +77,6 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 
 | File or path | Locked by | Since |
 |---|---|---|
-| `Backend/Database/migrations/015_*`, `Backend/src/models/bookingModel.js`, `paymentModel.js`, `Backend/src/controllers/paymentController.js`, `Backend/src/routes/adminRoutes.js`, `services-web-app/src/components/admin/AdminPaymentsTab.jsx` + its `src/api/` file | A2 (Victor) | 2026-12-10 |
 | `Backend/src/controllers/adminController.js`, `messageController.js`, `Backend/src/models/userModel.js`, `providerModel.js`, `serviceModel.js`, `messageModel.js` | A7 (Derek) | 2026-12-10 |
 
 ## 6. Assignments
@@ -105,7 +104,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | A3 | Phase A / A3 / Stream 2 | Miles | Derek (security) | `s2/A3-admin-script` | **Merged** `edc40e1` (QA PASS). `npm test` on main: 16/16. C8 note: run `create-admin` with `NODE_ENV=production` |
 | QF1 | QF / 429 message + Q-E server rule / Stream 1 | Victor | Quentin | `s1/QF1-limits-and-done-time` (worktree removed) | **Merged** 0b41ffa (QA PASS 8ebb6a2). `npm test` on main: 40/40 |
 | QF2 | QF / admin My Profile link / Stream 7 | Sofia | Quentin | `s7/QF2-admin-profile-link` (worktree deregistered; empty folder held by a chat) | **Merged** 1186657 (QA PASS 1da1e18). Frontend tests on main: 9/9 |
-| A2 | Phase A / A2 (amended) / Stream 1 | Victor | Derek (migration review), Quentin | `s1/A2-penalty-paid` / `.claude/worktrees/A2` | **in QA** (code b2782ac, head b126d70; Derek approved 015). Post-deploy: run the untraceable-balance query read-only |
+| A2 | Phase A / A2 (amended) / Stream 1 | Victor | Derek (migration review), Quentin | `s1/A2-penalty-paid` (worktree removed or deregistered) | **Merged** 10a676d (QA PASS 0f7502f). Backend 51/51 on main. Post-deploy: run the untraceable-balance query read-only |
 | A7 | Phase A / A7 / Stream 3 | Derek | Victor (review), Quentin | `s3/A7-sql-into-models` / `.claude/worktrees/A7` | **in QA** (head 1f13e96, Victor approve, 48/48) |
 | A9 | Phase A / A9 / Stream 2 | Miles | Quentin | `s2/A9-ci` (worktree removed or deregistered) | **Merged** 3ed35de (QA PASS de526c4). Post-push: first GitHub run must be green. Dev dependency `eslint` ^10.16.0 approved by Adrian (§5.10) |
 | LIVE1 | DEC-011 / C1 subset / Stream 10 | Miles | Arthur, Quentin | `s10/LIVE1-free-test-site` / (the site now runs from the main checkout) | **Merged** `9d0e44d` (QA PASS `88cff45`). QA-1 fixed (restart from main, confirmed by Miles; lasting fix in HOST3), QA-2 (README backslashes: fixed in HOST5). Phone check: **passed** (the user, 2026-12-06, mobile data) |
@@ -161,3 +160,4 @@ All other assignment worktrees are removed and their branches kept. Empty leftov
   2. `approveProviderService` awaits `createNotification`, so a failed notification gives a 500 after the service is already approved.
   3. `startConversation` reads the sender's name and never uses it (wasted query; also lint warning `senderName`).
   4. Message logs: COUNT and page are separate reads, so `total` can drift (cosmetic).
+- From A2 QA (Quentin, nits): amount parsing is lenient (accepts strings like `0x10`); the pointer to the "oldest" penalised booking is approximate when `cancelled_at` ties. Low.
