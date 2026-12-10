@@ -46,14 +46,17 @@
 
 ## Handoff (written by the owner)
 
-- Summary:
-- Files modified:
-- Tests performed, with the exact commands and results:
-- Outstanding issues:
-- Decisions requiring approval (architecture or business):
-- New dependencies:
-- Commits and branch:
-- Recommended next steps:
+- Summary: Added a "My Profile" `<Link to="/profile" onClick={closeMenu}>` to `AdminNavbar.jsx`, between Message Logs and Logout. It sits in the same `<ul>` as the other items, so it shows on desktop and in the mobile menu, and `closeMenu` closes the mobile menu. I used a `Link` as the brief says (the other two navbars use a button + `navigate`).
+- Files modified: `services-web-app/src/components/dashboard/AdminNavbar.jsx`; new `services-web-app/src/components/dashboard/AdminNavbar.test.jsx`.
+- Tests performed, with the exact commands and results (from `services-web-app`; the worktree had no `node_modules`, so I ran `npm ci` first):
+  - `CI=true npx react-scripts test --watchAll=false --testMatch "$(pwd -W)/src/**/*.test.{js,jsx}"`: 4 suites, 9 tests, all pass (including the new "admin navbar links to /profile" test, which checks href `/profile`). The test passes the router `future` flags so it adds no console warning.
+  - `npm run build`: compiles. The only warning is the existing `ProviderServicesWidget.jsx` lint warning (already noted in the 2026-12-06 handoff). No new warnings.
+- Checked by code reading only, NOT in a browser: `/profile` is wrapped in `RequireAuth` only (`App.js:64`, no role gate). `ProfilePage.jsx` has no role-specific blocking, shows the "Admin" label (line 424) and has an admin branch for back navigation (line 339). The change-password modal is role-agnostic. I did not run the sandbox, so I did not look at phone width or at the rendered change-password form as an admin. Quentin should check acceptance criteria 1 and 2 in a browser, or tell me to run the sandbox journey.
+- Outstanding issues: none found.
+- Decisions requiring approval (architecture or business): none.
+- New dependencies: none (`npm ci` installed from the existing lockfile).
+- Commits and branch: `s7/QF2-admin-profile-link` (one commit).
+- Recommended next steps: Quentin QA, then Adrian merges.
 
 ---
 
