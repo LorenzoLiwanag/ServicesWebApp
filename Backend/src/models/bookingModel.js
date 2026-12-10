@@ -200,7 +200,7 @@ export const loadBooking = async (conn, bookingId, { lock = false } = {}) => {
     `SELECT br.*,
        ${latestPayment("deposit", "status")} AS deposit_status,
        br.scheduled_start < NOW() + INTERVAL 24 HOUR AS is_late,
-       DATE(br.scheduled_start) <= CURDATE() AS service_day_reached,
+       br.scheduled_start <= NOW() AS start_reached,
        br.deposit_due_at <= NOW() AS deposit_overdue
      FROM booking_request br WHERE br.id = ? ${lock ? "FOR UPDATE" : ""}`,
     [bookingId]
@@ -330,7 +330,7 @@ export const markWorkDone = async (bookingId, providerId) => {
   requireParty(row, providerId, "provider");
   requireStatus(row, "confirmed");
   requireNotOnHold(row);
-  if (!row.service_day_reached) throw httpError(400, "You can mark the job done on or after the service date.");
+  if (!row.start_reached) throw httpError(400, "You can mark the job done from the booking's start time.");
   await transition(db, bookingId, "confirmed", "status = 'work_done', work_done_at = NOW()", [], "AND on_hold = FALSE");
 };
 

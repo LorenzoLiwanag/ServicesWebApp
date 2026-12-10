@@ -14,7 +14,7 @@ const contactLimiter = rateLimit({
   max: 5,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: "Too many requests. Please try again later." },
+  message: { message: "Too many requests. Please try again later." },
   skip: () => process.env.NODE_ENV === "test",
 });
 
