@@ -17,6 +17,8 @@ import {
   sendRefund as sendRefundModel,
   listHolds,
   resolveHold as resolveHoldModel,
+  listPenaltiesOwed,
+  recordPenaltyPaid as recordPenaltyPaidModel,
 } from "../models/paymentModel.js";
 import { notify, notifyAdmins } from "./bookingController.js";
 import { formatPeso } from "../utils/money.js";
@@ -121,6 +123,7 @@ export const getDepositsToVerify = list(listDepositsToVerify, "deposits");
 export const getPayoutsDue = list(listPayoutsDue, "payouts");
 export const getRefundsDue = list(listRefundsDue, "refunds");
 export const getHolds = list(listHolds, "holds");
+export const getPenaltiesOwed = list(listPenaltiesOwed, "penalties");
 
 const requiredText = (value, max = 1000) => {
   const text = typeof value === "string" ? value.trim() : "";
@@ -197,6 +200,21 @@ export const resolveHold = async (req, res) => {
     res.status(200).json({ message: "Resolved", booking });
   } catch (err) {
     sendError(res, err, "Failed to resolve");
+  }
+};
+
+export const recordPenaltyPaid = async (req, res) => {
+  try {
+    const providerId = Number(req.params.providerId);
+    const result = await recordPenaltyPaidModel(providerId, getUserId(req), req.body ?? {});
+    const booking = await getBookingById(result.bookingId);
+    notify(providerId, booking, "penalty_paid", result.remaining > 0 ? "Penalty payment recorded" : "Penalty cleared",
+      result.remaining > 0
+        ? `We recorded your ${formatPeso(result.amount)} penalty payment. ${formatPeso(result.remaining)} is still owed.`
+        : `We recorded your ${formatPeso(result.amount)} penalty payment. You can accept bookings again.`);
+    res.status(200).json({ message: "Penalty payment recorded", ...result });
+  } catch (err) {
+    sendError(res, err, "Failed to record the penalty payment");
   }
 };
 

@@ -27,6 +27,8 @@ import {
   sendRefund,
   getHolds,
   resolveHold,
+  getPenaltiesOwed,
+  recordPenaltyPaid,
 } from "../controllers/paymentController.js";
 
 const router = Router();
@@ -60,5 +62,7 @@ router.get("/payments/refunds", requireAuth, requireAdmin, getRefundsDue);
 router.post("/bookings/:bookingId/refund", requireAuth, requireAdmin, sendRefund);
 router.get("/holds", requireAuth, requireAdmin, getHolds);
 router.post("/bookings/:bookingId/resolve", requireAuth, requireAdmin, resolveHold);
+router.get("/payments/penalties", requireAuth, requireAdmin, getPenaltiesOwed);
+router.post("/providers/:providerId/penalty-paid", requireAuth, requireAdmin, recordPenaltyPaid);
 
 export default router;

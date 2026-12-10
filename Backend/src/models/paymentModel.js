@@ -1,6 +1,6 @@
 import db, { withTransaction } from "../config/Database.js";
 import { httpError } from "../utils/http.js";
-import { applyPenalty, settleCancellation, settleCompletion, sumsToDeposit, toCentavos } from "../utils/money.js";
+import { applyPenalty, formatPeso, settleCancellation, settleCompletion, sumsToDeposit, toCentavos } from "../utils/money.js";
 import { loadBooking, transition } from "./bookingModel.js";
 
 export const normalizeReference = (value) => {
@@ -275,9 +275,9 @@ export const resolveHold = async (bookingId, adminId, { outcome, refundDue, payo
     const stampColumn = result.status === "completed" ? "completed_at" : "cancelled_at";
     await transition(conn, bookingId, row.status,
       `status = ?, ${stampColumn} = NOW(), cancelled_by = ?, refund_due = ?, payout_due = ?,
-       platform_earned = ?, on_hold = FALSE, hold_resolution = ?`,
+       platform_earned = ?, penalty_amount = ?, on_hold = FALSE, hold_resolution = ?`,
       [result.status, result.cancelledBy, result.refundDue, result.payoutDue, result.platformEarned,
-       `${outcome}: ${note}`]);
+       result.penalty > 0 ? result.penalty : null, `${outcome}: ${note}`]);
     if (result.penalty > 0) {
       await conn.execute(
         `UPDATE provider_profile SET penalty_balance = penalty_balance + ? WHERE provider_id = ?`,
@@ -286,3 +286,69 @@ export const resolveHold = async (bookingId, adminId, { outcome, refundDue, payo
     }
     return { ...result, clientId: row.client_id, providerId: row.provider_id };
   });
+
+// ── Penalties (A2, D16) ──────────────────────────────────────────────────────
+// penalty_balance is what a provider owes; booking_request.penalty_amount records
+// which bookings caused it. A payment record points at the oldest such booking.
+
+const OLDEST_PENALTY_BOOKING = `
+  SELECT br.id FROM booking_request br
+  WHERE br.provider_id = pp.provider_id AND br.penalty_amount IS NOT NULL
+  ORDER BY br.cancelled_at, br.id LIMIT 1`;
+
+export const listPenaltiesOwed = async () => {
+  const [rows] = await db.execute(
+    `SELECT pp.provider_id AS providerId, pp.display_name AS providerName, u.email AS providerEmail,
+            pp.penalty_balance AS penaltyBalance, (${OLDEST_PENALTY_BOOKING}) AS bookingId
+     FROM provider_profile pp JOIN users u ON u.id = pp.provider_id
+     WHERE pp.penalty_balance > 0
+     ORDER BY pp.provider_id`
+  );
+  return rows.map((row) => ({ ...row, penaltyBalance: money(row.penaltyBalance) }));
+};
+
+// Default, not a confirmed decision: a partial payment is allowed (> 0, ≤ balance).
+export const recordPenaltyPaid = async (providerId, adminId, { amount, reference }) => {
+  const pesos = typeof amount === "number" || typeof amount === "string" ? Number(amount) : NaN;
+  const cents = toCentavos(pesos);
+  if (!Number.isFinite(pesos) || cents <= 0 || Math.abs(pesos * 100 - cents) > 1e-6) {
+    throw httpError(400, "Enter the amount paid: more than ₱0, up to 2 decimal places.");
+  }
+  const ref = reference == null || String(reference).trim() === "" ? null : normalizeReference(reference);
+  const paid = (cents / 100).toFixed(2);
+
+  return withTransaction(async (conn) => {
+    const [profiles] = await conn.execute(
+      "SELECT penalty_balance FROM provider_profile WHERE provider_id = ? FOR UPDATE",
+      [providerId]
+    );
+    if (profiles.length === 0) throw httpError(404, "Provider not found.");
+    const owed = toCentavos(profiles[0].penalty_balance);
+    if (owed === 0) throw httpError(400, "This provider has no unpaid penalty.");
+    if (cents > owed) {
+      throw httpError(400, `The amount is more than the ${formatPeso(profiles[0].penalty_balance)} owed.`);
+    }
+
+    const [bookings] = await conn.execute(
+      `SELECT id FROM booking_request WHERE provider_id = ? AND penalty_amount IS NOT NULL
+       ORDER BY cancelled_at, id LIMIT 1`,
+      [providerId]
+    );
+    if (bookings.length === 0) {
+      throw httpError(409, "This provider's penalty isn't linked to any booking, so it can't be recorded here. Report it to the team.");
+    }
+
+    const [result] = await conn.execute(
+      "UPDATE provider_profile SET penalty_balance = penalty_balance - ? WHERE provider_id = ? AND penalty_balance >= ?",
+      [paid, providerId, paid]
+    );
+    if (result.affectedRows !== 1) throw httpError(409, "The penalty balance just changed. Refresh and try again.");
+    await conn.execute(
+      `INSERT INTO booking_payment
+         (booking_request_id, kind, status, amount, gcash_reference, created_by, reviewed_by, reviewed_at)
+       VALUES (?, 'penalty', 'verified', ?, ?, ?, ?, NOW())`,
+      [bookings[0].id, paid, ref, adminId, adminId]
+    );
+    return { bookingId: bookings[0].id, amount: Number(paid), remaining: (owed - cents) / 100 };
+  });
+};
