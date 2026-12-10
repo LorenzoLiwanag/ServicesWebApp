@@ -2,7 +2,7 @@
 
 Adrian is the only editor. The phase scope comes from `PLAN.md` §5 and the streams from §8. This file only tracks status, so it does not repeat them.
 
-Last updated: 2026-12-10 (Adrian). QF1 and QF2 merged (0b41ffa, 1186657; backend 40/40, frontend 9/9, money.js OK). Next: the user's OK to push, then a live check. After QF: rest of Phase A (A2, A7, A9, exit).
+Last updated: 2026-12-10 (Adrian). SWA-5 (QF) completed and verified: pushed 7945861, post-deploy PASS a4fcbcb. No active assignments. Proposed next: rest of Phase A (A2, A7, A9, exit), awaiting the user.
 
 ## 0. Objectives
 
@@ -12,7 +12,7 @@ Objectives come from the user or ORCA (PROTOCOL §4). Lifecycle: received · req
 |---|---|---|---|---|---|
 | SWA-1 | ORCA (user, 2026-12-07) | Adopt PROTOCOL.md in this project (DEC-016) | completed and verified (ORCA PASS on `ed142ec`) | `C:\Users\liwan\GRAND-ORCHESTRATOR\briefs\SWA-1.md` | None |
 | SWA-2 | ORCA (user, 2026-12-09, unparked) | Security fixes: back up live data, rotate the exposed database and admin logins, restricted test user, npm audit review, old backup task | completed and verified | `docs/assignments/SWA-2.md` | None. Follow-ups in §9 |
-| QF | User, directly (2026-12-10) | Quick fixes: "too many attempts" message, admin My Profile link, "Mark as done" from the start time on the server | completed and verified (local; push awaits the user's OK) | `docs/assignments/QF1.md`, `QF2.md`. Standing authorization: routine, inside Phase A, Q-E already approved (DEC-008) | Push with the user's OK, then a live check |
+| SWA-5 (QF) | User, directly (2026-12-10) | Quick fixes: "too many attempts" message, admin My Profile link, "Mark as done" from the start time on the server | completed and verified (pushed 7945861, post-deploy PASS a4fcbcb) | `docs/assignments/QF1.md`, `QF2.md`. Standing authorization: routine, inside Phase A, Q-E already approved (DEC-008) | None |
 
 ## 1. Phase gates
 
