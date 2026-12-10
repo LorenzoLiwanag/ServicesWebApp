@@ -1,0 +1,87 @@
+# CI (A9): install, lint, test and build on every push and pull request.
+# Checks only: it never deploys (Render deploys from main on its own) and uses no repository secrets.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# A newer push to the same branch cancels the older run, to save free Actions minutes.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      mysql:
+        image: mysql:8
+        env:
+          # Throwaway login for a container that exists only for this run. Not a secret.
+          MYSQL_ROOT_PASSWORD: ci-only-root-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-only-root-password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            Backend/package-lock.json
+            services-web-app/package-lock.json
+
+      - name: Install backend
+        working-directory: Backend
+        run: npm ci
+
+      - name: Install frontend
+        working-directory: services-web-app
+        run: npm ci
+
+      - name: Lint backend
+        working-directory: Backend
+        run: npm run lint
+
+      # The test harness reads its login from ~/.swa/test-db.env and refuses any database whose name
+      # does not end in "_test". swa_ci_test is dropped and recreated inside the service container.
+      - name: Write the test database login (CI container only)
+        run: |
+          mkdir -p ~/.swa
+          printf '%s\n' \
+            'TEST_DB_HOST=127.0.0.1' \
+            'TEST_DB_PORT=3306' \
+            'TEST_DB_USER=root' \
+            'TEST_DB_PASSWORD=ci-only-root-password' > ~/.swa/test-db.env
+
+      - name: Backend tests
+        working-directory: Backend
+        env:
+          TEST_DB_NAME: swa_ci_test
+        run: npm test
+
+      - name: Frontend tests
+        working-directory: services-web-app
+        run: npm test -- --watchAll=false
+
+      # TODO(Sofia): CI=true would turn the one existing warning (ProviderServicesWidget.jsx:187, see A8)
+      # into a build failure. CI=false is set on this step only, so the warning is still printed in the log
+      # and the tests above are unaffected. Remove CI=false once that warning is fixed.
+      - name: Frontend build
+        working-directory: services-web-app
+        env:
+          CI: "false"
+        run: npm run build
