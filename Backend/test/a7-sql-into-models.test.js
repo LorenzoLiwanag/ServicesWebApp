@@ -200,6 +200,12 @@ test("A7 message logs: rows, receiver from either side, pagination and clamping"
   const junk = (await call("GET", "/api/admin/message-logs?page=x&limit=y", admin.token)).body;
   assert.deepEqual({ page: junk.pagination.page, limit: junk.pagination.limit }, { page: 1, limit: 25 });
   assert.ok(junk.messages.length <= 25);
+
+  // A page too big for a safe integer: 500 on main (inlined as 2.5e+21, a SQL syntax error) and still 500 now
+  // (the model refuses it before any query).
+  assert.deepEqual(await call("GET", "/api/admin/message-logs?page=99999999999999999999", admin.token), {
+    status: 500, body: { message: "Failed to load message logs" },
+  });
 });
 
 // ── Messages ────────────────────────────────────────────────────────────────

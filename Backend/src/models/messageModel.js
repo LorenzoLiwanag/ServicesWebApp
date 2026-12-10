@@ -124,8 +124,9 @@ export const countMessages = async () => {
 // placeholders in LIMIT/OFFSET on many MySQL versions, which previously caused a 500. Inlining is safe only
 // for integers, so this function checks them itself rather than trusting its caller.
 export const getMessageLogPage = async (limit, offset) => {
-  if (!Number.isInteger(limit) || !Number.isInteger(offset) || limit < 1 || offset < 0) {
-    throw new Error("getMessageLogPage: limit and offset must be non-negative integers");
+  // Safe integers only: a huge one would be inlined as e.g. 2.5e+21 (a SQL syntax error).
+  if (!Number.isSafeInteger(limit) || !Number.isSafeInteger(offset) || limit < 1 || offset < 0) {
+    throw new Error("getMessageLogPage: limit must be a positive integer and offset a non-negative integer");
   }
   const [rows] = await db.execute(`
     SELECT
