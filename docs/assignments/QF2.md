@@ -60,6 +60,40 @@
 
 ---
 
-## QA verdict: PENDING
+## QA verdict: PASS
 
-The verdict format is in QA.md §3.
+**Reviewer:** Quentin, 2026-12-10. Branch `s7/QF2-admin-profile-link` at 22e757d, worktree `.claude/worktrees/QF2`. I changed no source files.
+
+**What I ran**
+
+- Diff since the branch point (1b7d1e0): one `<li><Link to="/profile" onClick={closeMenu}>My Profile</Link></li>` in `AdminNavbar.jsx` between Message Logs and Logout, plus the new test file. Nothing else in `services-web-app/`.
+- I rebuilt the frontend from this commit, then served it from the real app. The Backend serves `services-web-app/build` on the same origin, so I started it on port 3000 against my own `swa_qf2_test` database (a scratch script using the test login and a seeded admin, `NODE_ENV=test`, name guard checked). I drove it with headless Chrome (playwright-core installed only in my scratchpad, not in the repo). The server is stopped and the tree is clean.
+- The browser journey logged in through the real `/login` form as an admin with no console errors or warnings in any of the 3 sessions.
+
+**Criteria**
+
+1. **Pass.**
+   - *Desktop, 1280 wide:* the navbar shows "ADMIN DASHBOARD, MESSAGE LOGS, MY PROFILE, LOGOUT" in that order. Clicking My Profile goes to `/profile`.
+   - *Phone, 390 and 360 wide:*
+     - The menu is closed behind the toggle at first.
+     - After the toggle opens it (`aria-expanded=true`), "MY PROFILE" is listed between Message Logs and Logout.
+     - Clicking it goes to `/profile`.
+     - Going back to `/admin` shows the menu closed (`aria-expanded=false`).
+   - Caveat on "closes the menu": the `/profile` page has no admin navbar, so the menu is gone as soon as the route changes. I could not watch it close on the same page. The `onClick={closeMenu}` is the same as on the other links in that navbar.
+2. **Pass.**
+   - Signed in as an admin, `/profile` shows "My Profile" with name, email, the "ADMIN" badge and a Password field.
+   - The Change Password button is disabled until "Edit Profile" is clicked. That is the existing behaviour for every role, not a QF2 effect.
+   - After Edit Profile, the Change Password dialog opens. I entered the seeded password and the dialog moved on to step 2, showing the New Password and Confirm fields.
+   - I did not submit a new password.
+3. **Pass.**
+   - `npm test -- --watchAll=false` equivalent (`CI=true npx react-scripts test --watchAll=false --testMatch ...`): 4 suites, 9 tests, all pass, including `admin navbar links to /profile`.
+   - `npm run build`: compiles. The only warning is the existing `ProviderServicesWidget.jsx:187` react-hooks/exhaustive-deps, so there are no new warnings.
+   - Backend suite on my own `swa_qf2_test`: 37/37 pass. This is a baseline check; the branch has no backend change.
+
+**Defects:** none.
+
+**Notes (not blockers)**
+
+- Admin Dashboard and Message Logs are the only other admin pages with this navbar. Neither was changed.
+- Back on `/profile`, the admin's "Back" button goes to `/admin` through the existing role branch. I saw "BACK" in the bar but did not click it.
+- Not tested: the live site (nothing is deployed from this branch), and an actual password change as admin. Adrian reports Lorenzo changed his password there on 2026-12-09, and I only ran the first step of the dialog locally.
