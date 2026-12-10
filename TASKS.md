@@ -79,7 +79,6 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 |---|---|---|
 | `Backend/Database/migrations/015_*`, `Backend/src/models/bookingModel.js`, `paymentModel.js`, `Backend/src/controllers/paymentController.js`, `Backend/src/routes/adminRoutes.js`, `services-web-app/src/components/admin/AdminPaymentsTab.jsx` + its `src/api/` file | A2 (Victor) | 2026-12-10 |
 | `Backend/src/controllers/adminController.js`, `messageController.js`, `Backend/src/models/userModel.js`, `providerModel.js`, `serviceModel.js`, `messageModel.js` | A7 (Derek) | 2026-12-10 |
-| `.github/workflows/ci.yml`, `Backend/eslint.config.js`, `Backend/package.json`, `Backend/package-lock.json` | A9 (Miles) | 2026-12-10 |
 
 ## 6. Assignments
 
@@ -108,7 +107,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | QF2 | QF / admin My Profile link / Stream 7 | Sofia | Quentin | `s7/QF2-admin-profile-link` (worktree deregistered; empty folder held by a chat) | **Merged** 1186657 (QA PASS 1da1e18). Frontend tests on main: 9/9 |
 | A2 | Phase A / A2 (amended) / Stream 1 | Victor | Derek (migration review), Quentin | `s1/A2-penalty-paid` / `.claude/worktrees/A2` | **in QA** (code b2782ac, head b126d70; Derek approved 015). Post-deploy: run the untraceable-balance query read-only |
 | A7 | Phase A / A7 / Stream 3 | Derek | Victor (review), Quentin | `s3/A7-sql-into-models` / `.claude/worktrees/A7` | **in progress** |
-| A9 | Phase A / A9 / Stream 2 | Miles | Quentin | `s2/A9-ci` / `.claude/worktrees/A9` | **in QA** (handoff b2f9175). Dev dependency `eslint` ^10.16.0 approved by Adrian (§5.10) |
+| A9 | Phase A / A9 / Stream 2 | Miles | Quentin | `s2/A9-ci` (worktree removed or deregistered) | **Merged** 3ed35de (QA PASS de526c4). Post-push: first GitHub run must be green. Dev dependency `eslint` ^10.16.0 approved by Adrian (§5.10) |
 | LIVE1 | DEC-011 / C1 subset / Stream 10 | Miles | Arthur, Quentin | `s10/LIVE1-free-test-site` / (the site now runs from the main checkout) | **Merged** `9d0e44d` (QA PASS `88cff45`). QA-1 fixed (restart from main, confirmed by Miles; lasting fix in HOST3), QA-2 (README backslashes: fixed in HOST5). Phone check: **passed** (the user, 2026-12-06, mobile data) |
 
 Assignment statuses move through: `brief` → `in progress` → `handoff` → `in QA` → `QA fail` or `QA pass` → `merged`. An assignment can also be `blocked`.
