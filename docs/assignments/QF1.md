@@ -67,14 +67,41 @@
 
 ## Handoff (written by the owner)
 
-- Summary:
-- Files modified:
-- Tests performed, with the exact commands and results:
-- Outstanding issues:
-- Decisions requiring approval (architecture or business):
-- New dependencies:
-- Commits and branch:
-- Recommended next steps:
+- **Summary:**
+  - **(a) Limiter key.** All 6 limiters now send `{ message }` instead of `{ error }`: the 4 in `authRoutes.js` `makeLimiter`, plus `bookingLimiter` and `contactLimiter`. The login text is now "Too many login attempts. Please try again in 15 minutes." Windows, limits and the other texts are unchanged. The frontend is untouched.
+  - **(b) Mark as done.** In `loadBooking`, `DATE(br.scheduled_start) <= CURDATE() AS service_day_reached` becomes `br.scheduled_start <= NOW() AS start_reached`. That is the same Manila `NOW()` as `is_late` and `deposit_overdue`.
+    - The grep found one reader, `markWorkDone`. `service_day_reached` was never sent to the client.
+    - The 400 text is now "You can mark the job done from the booking's start time."
+    - The `transition(...)` / `affectedRows` path is unchanged.
+- **Files modified:**
+  - `Backend/src/routes/authRoutes.js`
+  - `Backend/src/routes/bookingRoutes.js`
+  - `Backend/src/routes/contactRoutes.js`
+  - `Backend/src/models/bookingModel.js`
+  - new: `Backend/test/qf1-limits-and-done.test.js`
+- **Tests performed, with the exact commands and results:**
+  - `cd Backend && npm test` on `swa_qf1_test`: **40/40 pass**. That is the 37 existing tests plus 3 new ones.
+  - `node Backend/src/utils/money.js`: "all checks passed".
+  - New tests:
+    1. *Refused later the same day.* The booking is `confirmed` and starts at `LEAST(NOW() + 2h, today 23:59:59)`. A precondition asserts that the start is today and in the future. The test expects 400 with the new text, `status` still `confirmed` and `work_done_at` NULL. This is criterion 2.
+    2. *Allowed after the start.* The start is `NOW() - 1h`. The test expects 200, `status = work_done` and `work_done_at` set. This is criterion 3.
+    3. *All 6 limiters.* For each limiter, the test sends `max` POSTs, none of which may get a 429. Request `max+1` must get 429 with a body that deep-equals `{ message: "<exact text>" }`. This is criterion 1.
+  - **How the limiter test works (lightest option, no source change):** the limiters' `skip` reads `NODE_ENV` per request. The test sets `NODE_ENV=development` for its own body only and restores `test` in `finally`. So it hits the real mounted limiters with their real limits.
+    - It is safe because each test file runs in its own process, and nothing else reads `NODE_ENV` per request (checked by grep).
+    - `makeLimiter` is not exported, and no test-only hooks were added.
+  - **Negative control:** after committing, I ran `git checkout main -- <the 4 sources>` and then `npm test`.
+    - The new before-start test failed (`actual: 200, expected: 400`).
+    - The limiter test failed (`actual: { error: 'Too many login attempts. Please try again later.' }`).
+    - The after-start test still passed, which is expected.
+    - I then ran `git checkout HEAD -- <files>`. The tree is clean.
+- **Outstanding issues:**
+  - The brief says `POST /api/bookings/:id/work-done`, but the route is `PATCH` (`bookingRoutes.js:35`). The tests use PATCH. No route change was made.
+  - The before-start test caps the start at 23:59:59 so it stays on the same day. As a result it fails only if it runs in the last second of a Manila day.
+  - **Environment note, not code:** the first `npm test` failed with `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`. The local MySQL server had lost its `caching_sha2_password` cache, probably because it restarted. One TLS login with `swa_test` fixed it. The script I used for that login is in my scratchpad and is not in the repo. Anyone who hits this can fix it the same way, by logging in once with `mysql --ssl-mode=REQUIRED -u swa_test -p`.
+- **Decisions requiring approval (architecture or business):** none. Q-E's start-time rule is the approved default (DEC-008). Per §5.8 it is still marked as a default, not a confirmed decision.
+- **New dependencies:** none.
+- **Commits and branch:** `s1/QF1-limits-and-done-time`. Code and tests are in `38c472e`. This handoff is in the next commit.
+- **Recommended next steps:** Quentin runs QA. After merge, close the HOST7 429 item and the UI1 "Mark as done too early" item in TASKS §9.
 
 ---
 
