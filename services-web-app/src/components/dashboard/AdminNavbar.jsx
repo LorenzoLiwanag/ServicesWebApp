@@ -40,6 +40,7 @@ const AdminNavbar = () => {
             >
               <li><Link to="/admin" onClick={closeMenu}>Admin Dashboard</Link></li>
               <li><Link to="/admin/messages" onClick={closeMenu}>Message Logs</Link></li>
+              <li><Link to="/profile" onClick={closeMenu}>My Profile</Link></li>
               <li><button onClick={handleLogout} className="dash-nav-link-btn">Logout</button></li>
             </ul>
 
