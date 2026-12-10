@@ -122,3 +122,21 @@ export const updateUserProfileById = async (userId, { firstName, lastName, phone
   );
   return result;
 };
+
+// Admin approve/reject: the target user, or undefined.
+export const findUserForApproval = async (userId) => {
+  const [rows] = await database.execute(
+    `SELECT id, first_name, email, approval_status FROM users WHERE id = ?`,
+    [userId]
+  );
+  return rows[0];
+};
+
+// "First Last", or undefined if there is no such user.
+export const findUserFullName = async (userId) => {
+  const [rows] = await database.execute(
+    `SELECT CONCAT(first_name, ' ', last_name) AS name FROM users WHERE id = ?`,
+    [userId]
+  );
+  return rows[0]?.name;
+};

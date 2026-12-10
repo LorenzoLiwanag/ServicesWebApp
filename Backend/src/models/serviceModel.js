@@ -93,3 +93,70 @@ export const getServiceById = async (serviceId) => {
     averageRating: row.averageRating !== null ? Number(row.averageRating) : 0,
   };
 };
+
+// Admin review queue: pending, not deleted, oldest update first. priceAmount is returned as stored.
+export const findPendingServicesForAdmin = async () => {
+  const [rows] = await db.execute(`
+    SELECT
+      ps.id AS serviceId,
+      ps.title,
+      ps.description,
+      ps.pricing_type AS pricingType,
+      ps.price_amount AS priceAmount,
+      ps.currency,
+      ps.service_location_type AS serviceLocationType,
+      ps.approval_status AS approvalStatus,
+      ps.created_at AS createdAt,
+      ps.updated_at AS updatedAt,
+      u.id AS providerId,
+      u.first_name AS providerFirstName,
+      u.last_name AS providerLastName,
+      u.email AS providerEmail,
+      sc.name AS categoryName
+    FROM provider_service ps
+    JOIN users u ON ps.provider_id = u.id
+    LEFT JOIN service_category sc ON ps.category_id = sc.id
+    WHERE ps.approval_status = 'pending' AND ps.is_deleted = FALSE
+    ORDER BY ps.updated_at ASC
+  `);
+  return rows;
+};
+
+// Admin approve/reject: a service that is not deleted, or undefined.
+export const findServiceForApproval = async (serviceId) => {
+  const [rows] = await db.execute(
+    `SELECT id, provider_id, title, approval_status FROM provider_service WHERE id = ? AND is_deleted = FALSE`,
+    [serviceId]
+  );
+  return rows[0];
+};
+
+export const approveServiceById = async (serviceId, adminId) => {
+  const [result] = await db.execute(
+    `UPDATE provider_service
+     SET approval_status = 'approved', approved_at = NOW(), approved_by = ?
+     WHERE id = ?`,
+    [adminId, serviceId]
+  );
+  return result;
+};
+
+export const rejectServiceById = async (serviceId, adminId, reason) => {
+  const [result] = await db.execute(
+    `UPDATE provider_service
+     SET approval_status = 'rejected', approved_by = ?, rejection_reason = ?
+     WHERE id = ?`,
+    [adminId, reason ?? null, serviceId]
+  );
+  return result;
+};
+
+// Starting a conversation: the service with the flags that decide whether it can be messaged, or undefined.
+export const findServiceForConversation = async (serviceId) => {
+  const [rows] = await db.execute(
+    `SELECT id, provider_id, title, approval_status, is_visible, is_deleted
+     FROM provider_service WHERE id = ?`,
+    [serviceId]
+  );
+  return rows[0];
+};
