@@ -106,7 +106,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | QF1 | QF / 429 message + Q-E server rule / Stream 1 | Victor | Quentin | `s1/QF1-limits-and-done-time` (worktree removed) | **Merged** 0b41ffa (QA PASS 8ebb6a2). `npm test` on main: 40/40 |
 | QF2 | QF / admin My Profile link / Stream 7 | Sofia | Quentin | `s7/QF2-admin-profile-link` (worktree deregistered; empty folder held by a chat) | **Merged** 1186657 (QA PASS 1da1e18). Frontend tests on main: 9/9 |
 | A2 | Phase A / A2 (amended) / Stream 1 | Victor | Derek (migration review), Quentin | `s1/A2-penalty-paid` / `.claude/worktrees/A2` | **in QA** (code b2782ac, head b126d70; Derek approved 015). Post-deploy: run the untraceable-balance query read-only |
-| A7 | Phase A / A7 / Stream 3 | Derek | Victor (review), Quentin | `s3/A7-sql-into-models` / `.claude/worktrees/A7` | **in progress** |
+| A7 | Phase A / A7 / Stream 3 | Derek | Victor (review), Quentin | `s3/A7-sql-into-models` / `.claude/worktrees/A7` | **in QA** (head 1f13e96, Victor approve, 48/48) |
 | A9 | Phase A / A9 / Stream 2 | Miles | Quentin | `s2/A9-ci` (worktree removed or deregistered) | **Merged** 3ed35de (QA PASS de526c4). Post-push: first GitHub run must be green. Dev dependency `eslint` ^10.16.0 approved by Adrian (§5.10) |
 | LIVE1 | DEC-011 / C1 subset / Stream 10 | Miles | Arthur, Quentin | `s10/LIVE1-free-test-site` / (the site now runs from the main checkout) | **Merged** `9d0e44d` (QA PASS `88cff45`). QA-1 fixed (restart from main, confirmed by Miles; lasting fix in HOST3), QA-2 (README backslashes: fixed in HOST5). Phone check: **passed** (the user, 2026-12-06, mobile data) |
 
@@ -156,3 +156,8 @@ All other assignment worktrees are removed and their branches kept. Empty leftov
 - From SWA2-AUD (Miles): upgrade `nodemailer` to 10.x before real emails (B2); upgrade `react-router-dom` to 7.x in its own small assignment (Sofia); the remaining 60 frontend warnings are build tooling, deferred to F1.
 - From SWA2-BT (Miles): the daily backup runs only while the user is logged in on this PC, and TiDB keeps its own backups about 24 h. Consider a periodic off-PC copy of `.swa\backups` (sensitive: it holds password hashes and proofs).
 - S4 cleanup **done** 2026-12-09 (the user's OK): `tidb.env`, `test-db-tidb.env`, `staging-admin.txt`, `brave-profile` and `browser-profile` deleted; worktrees SWA2-BK, SWA2-AUD, HOST7 and UI1 removed (branches kept).
+- From A7 (Derek, 2026-12-10), found while moving SQL, not fixed (refactor only):
+  1. Admin approve and reject for users and services are unconditional `UPDATE ... WHERE id = ?` after a separate SELECT, so a double click or two admins can race (last write wins, both notify). Fix: `AND approval_status = ?` plus an `affectedRows` check. **Priority**, small, Derek or Victor.
+  2. `approveProviderService` awaits `createNotification`, so a failed notification gives a 500 after the service is already approved.
+  3. `startConversation` reads the sender's name and never uses it (wasted query; also lint warning `senderName`).
+  4. Message logs: COUNT and page are separate reads, so `total` can drift (cosmetic).
