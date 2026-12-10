@@ -2,7 +2,7 @@
 
 Adrian is the only editor. The phase scope comes from `PLAN.md` §5 and the streams from §8. This file only tracks status, so it does not repeat them.
 
-Last updated: 2026-12-10 (Adrian). QF1 merged (0b41ffa, 40/40 on main). QF2 in QA. Next: QF2 verdict → merge → ask the user to push.
+Last updated: 2026-12-10 (Adrian). QF1 and QF2 merged (0b41ffa, 1186657; backend 40/40, frontend 9/9, money.js OK). Next: the user's OK to push, then a live check. After QF: rest of Phase A (A2, A7, A9, exit).
 
 ## 0. Objectives
 
@@ -12,7 +12,7 @@ Objectives come from the user or ORCA (PROTOCOL §4). Lifecycle: received · req
 |---|---|---|---|---|---|
 | SWA-1 | ORCA (user, 2026-12-07) | Adopt PROTOCOL.md in this project (DEC-016) | completed and verified (ORCA PASS on `ed142ec`) | `C:\Users\liwan\GRAND-ORCHESTRATOR\briefs\SWA-1.md` | None |
 | SWA-2 | ORCA (user, 2026-12-09, unparked) | Security fixes: back up live data, rotate the exposed database and admin logins, restricted test user, npm audit review, old backup task | completed and verified | `docs/assignments/SWA-2.md` | None. Follow-ups in §9 |
-| QF | User, directly (2026-12-10) | Quick fixes: "too many attempts" message, admin My Profile link, "Mark as done" from the start time on the server | in progress | `docs/assignments/QF1.md`, `QF2.md`. Standing authorization: routine, inside Phase A, Q-E already approved (DEC-008) | QF1 and QF2 handoffs, then Quentin |
+| QF | User, directly (2026-12-10) | Quick fixes: "too many attempts" message, admin My Profile link, "Mark as done" from the start time on the server | completed and verified (local; push awaits the user's OK) | `docs/assignments/QF1.md`, `QF2.md`. Standing authorization: routine, inside Phase A, Q-E already approved (DEC-008) | Push with the user's OK, then a live check |
 
 ## 1. Phase gates
 
@@ -76,7 +76,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 
 | File or path | Locked by | Since |
 |---|---|---|
-| `services-web-app/src/components/dashboard/AdminNavbar.jsx` | QF2 (Sofia) | 2026-12-10 |
+| (none) | | |
 
 ## 6. Assignments
 
@@ -102,7 +102,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
 | A3 | Phase A / A3 / Stream 2 | Miles | Derek (security) | `s2/A3-admin-script` | **Merged** `edc40e1` (QA PASS). `npm test` on main: 16/16. C8 note: run `create-admin` with `NODE_ENV=production` |
 | QF1 | QF / 429 message + Q-E server rule / Stream 1 | Victor | Quentin | `s1/QF1-limits-and-done-time` (worktree removed) | **Merged** 0b41ffa (QA PASS 8ebb6a2). `npm test` on main: 40/40 |
-| QF2 | QF / admin My Profile link / Stream 7 | Sofia | Quentin | `s7/QF2-admin-profile-link` / `.claude/worktrees/QF2` | **in QA** (handoff 22e757d) |
+| QF2 | QF / admin My Profile link / Stream 7 | Sofia | Quentin | `s7/QF2-admin-profile-link` (worktree deregistered; empty folder held by a chat) | **Merged** 1186657 (QA PASS 1da1e18). Frontend tests on main: 9/9 |
 | LIVE1 | DEC-011 / C1 subset / Stream 10 | Miles | Arthur, Quentin | `s10/LIVE1-free-test-site` / (the site now runs from the main checkout) | **Merged** `9d0e44d` (QA PASS `88cff45`). QA-1 fixed (restart from main, confirmed by Miles; lasting fix in HOST3), QA-2 (README backslashes: fixed in HOST5). Phone check: **passed** (the user, 2026-12-06, mobile data) |
 
 Assignment statuses move through: `brief` → `in progress` → `handoff` → `in QA` → `QA fail` or `QA pass` → `merged`. An assignment can also be `blocked`.
@@ -146,7 +146,7 @@ All other assignment worktrees are removed and their branches kept. Empty leftov
 
 - From A6A4 (Derek): after a successful reset, the user's other unused reset tokens stay valid until they expire. Invalidate them in the same transaction. Candidate for Phase B.
 - From A1A5 (Derek): an admin demoted with SQL needs both `role` and `approval_status` set. Add this to the runbook (C7) and to Stream 9.
-- From SWA-2 S3 (user, 2026-12-09): the admin portal has no link to `/profile`, so an admin can only reach "change password" by typing the URL. Small, for Sofia. **In QF2.**
+- From SWA-2 S3 (user, 2026-12-09): the admin portal has no link to `/profile`, so an admin can only reach "change password" by typing the URL. Small, for Sofia. **Fixed in QF2** (1186657).
 - From SWA2-DB (Derek): once root is reset, no login can run a migration that needs DROP or TRUNCATE. The user resets root in the TiDB console for that one run (`deploy/render/NOTES.md`).
 - From SWA2-AUD (Miles): upgrade `nodemailer` to 10.x before real emails (B2); upgrade `react-router-dom` to 7.x in its own small assignment (Sofia); the remaining 60 frontend warnings are build tooling, deferred to F1.
 - From SWA2-BT (Miles): the daily backup runs only while the user is logged in on this PC, and TiDB keeps its own backups about 24 h. Consider a periodic off-PC copy of `.swa\backups` (sensitive: it holds password hashes and proofs).
