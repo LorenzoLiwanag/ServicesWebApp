@@ -2,7 +2,7 @@
 
 Adrian is the only editor. The phase scope comes from `PLAN.md` §5 and the streams from §8. This file only tracks status, so it does not repeat them.
 
-Last updated: 2026-12-10 (Adrian). SWA-6 started: A2 (Victor), A7 (Derek), A9 (Miles) in progress. Next: handoffs → Quentin → merge (A2 before A7 if both touch tests helpers) → push with the user's OK → CI green on main → Phase A exit checklist (Quentin, Arthur) → the user signs off.
+Last updated: 2026-12-10 (Adrian). SWA-6: A2, A7, A9 merged (10a676d, 22b1931, 3ed35de). On main: backend 59/59, lint 0 errors, frontend 9/9, build OK, money.js OK, 0 SQL in controllers. Next: the user's push OK → first CI run green → post-deploy checks (site, migration 015, untraceable-balance query) → Quentin exit checklist → Arthur exit review → the user signs off.
 
 ## 0. Objectives
 
@@ -77,7 +77,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 
 | File or path | Locked by | Since |
 |---|---|---|
-| `Backend/src/controllers/adminController.js`, `messageController.js`, `Backend/src/models/userModel.js`, `providerModel.js`, `serviceModel.js`, `messageModel.js` | A7 (Derek) | 2026-12-10 |
+| (none) | | |
 
 ## 6. Assignments
 
@@ -105,7 +105,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | QF1 | QF / 429 message + Q-E server rule / Stream 1 | Victor | Quentin | `s1/QF1-limits-and-done-time` (worktree removed) | **Merged** 0b41ffa (QA PASS 8ebb6a2). `npm test` on main: 40/40 |
 | QF2 | QF / admin My Profile link / Stream 7 | Sofia | Quentin | `s7/QF2-admin-profile-link` (worktree deregistered; empty folder held by a chat) | **Merged** 1186657 (QA PASS 1da1e18). Frontend tests on main: 9/9 |
 | A2 | Phase A / A2 (amended) / Stream 1 | Victor | Derek (migration review), Quentin | `s1/A2-penalty-paid` (worktree removed or deregistered) | **Merged** 10a676d (QA PASS 0f7502f). Backend 51/51 on main. Post-deploy: run the untraceable-balance query read-only |
-| A7 | Phase A / A7 / Stream 3 | Derek | Victor (review), Quentin | `s3/A7-sql-into-models` / `.claude/worktrees/A7` | **in QA** (head 1f13e96, Victor approve, 48/48) |
+| A7 | Phase A / A7 / Stream 3 | Derek | Victor (review), Quentin | `s3/A7-sql-into-models` (worktree removed or deregistered) | **Merged** 22b1931 (QA PASS 4c83a28; huge-page 500 deviation accepted by Adrian, §9) |
 | A9 | Phase A / A9 / Stream 2 | Miles | Quentin | `s2/A9-ci` (worktree removed or deregistered) | **Merged** 3ed35de (QA PASS de526c4). Post-push: first GitHub run must be green. Dev dependency `eslint` ^10.16.0 approved by Adrian (§5.10) |
 | LIVE1 | DEC-011 / C1 subset / Stream 10 | Miles | Arthur, Quentin | `s10/LIVE1-free-test-site` / (the site now runs from the main checkout) | **Merged** `9d0e44d` (QA PASS `88cff45`). QA-1 fixed (restart from main, confirmed by Miles; lasting fix in HOST3), QA-2 (README backslashes: fixed in HOST5). Phone check: **passed** (the user, 2026-12-06, mobile data) |
 
@@ -161,3 +161,4 @@ All other assignment worktrees are removed and their branches kept. Empty leftov
   3. `startConversation` reads the sender's name and never uses it (wasted query; also lint warning `senderName`).
   4. Message logs: COUNT and page are separate reads, so `total` can drift (cosmetic).
 - From A2 QA (Quentin, nits): amount parsing is lenient (accepts strings like `0x10`); the pointer to the "oldest" penalised booking is approximate when `cancelled_at` ties. Low.
+- From A7 QA (Quentin): `GET /api/admin/messages?page=<absurdly large>` now gives 500 (model refuses before SQL) where main gave 200 with an empty page. Admin-only, no data effect; accepted by Adrian. Fix with a page cap in the controller when bug 1 above is scheduled.
