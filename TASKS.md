@@ -2,7 +2,7 @@
 
 Adrian is the only editor. The phase scope comes from `PLAN.md` §5 and the streams from §8. This file only tracks status, so it does not repeat them.
 
-Last updated: 2026-12-10 (Adrian). QF quick fixes started: QF1 (Victor) and QF2 (Sofia) in progress. Next: handoffs → Quentin → merge → ask the user to push.
+Last updated: 2026-12-10 (Adrian). QF1 merged (0b41ffa, 40/40 on main). QF2 in QA. Next: QF2 verdict → merge → ask the user to push.
 
 ## 0. Objectives
 
@@ -76,7 +76,6 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 
 | File or path | Locked by | Since |
 |---|---|---|
-| `Backend/src/routes/authRoutes.js`, `bookingRoutes.js`, `contactRoutes.js`, `Backend/src/models/bookingModel.js` | QF1 (Victor) | 2026-12-10 |
 | `services-web-app/src/components/dashboard/AdminNavbar.jsx` | QF2 (Sofia) | 2026-12-10 |
 
 ## 6. Assignments
@@ -102,7 +101,7 @@ Likely needs, which are not reserved yet: B1 (the `settings` table), B4 (the `re
 | HOST6 | Suite on real TiDB Cloud | Quentin | Derek | `s4/HOST6-tidb-run` | **Merged** (QA PASS `79c9bc7`) |
 | A8 | Phase A / A8 / Stream 2 | Miles | none | `s2/A8-untrack-generated` (worktree removed) | **Merged** `1c3f66f` (QA PASS `8feb92f`). Note for A9: the frontend build has warnings, so it fails under `CI=true` |
 | A3 | Phase A / A3 / Stream 2 | Miles | Derek (security) | `s2/A3-admin-script` | **Merged** `edc40e1` (QA PASS). `npm test` on main: 16/16. C8 note: run `create-admin` with `NODE_ENV=production` |
-| QF1 | QF / 429 message + Q-E server rule / Stream 1 | Victor | Quentin | `s1/QF1-limits-and-done-time` / `.claude/worktrees/QF1` | **in QA** (handoff 3cae959, 40/40) |
+| QF1 | QF / 429 message + Q-E server rule / Stream 1 | Victor | Quentin | `s1/QF1-limits-and-done-time` (worktree removed) | **Merged** 0b41ffa (QA PASS 8ebb6a2). `npm test` on main: 40/40 |
 | QF2 | QF / admin My Profile link / Stream 7 | Sofia | Quentin | `s7/QF2-admin-profile-link` / `.claude/worktrees/QF2` | **in QA** (handoff 22e757d) |
 | LIVE1 | DEC-011 / C1 subset / Stream 10 | Miles | Arthur, Quentin | `s10/LIVE1-free-test-site` / (the site now runs from the main checkout) | **Merged** `9d0e44d` (QA PASS `88cff45`). QA-1 fixed (restart from main, confirmed by Miles; lasting fix in HOST3), QA-2 (README backslashes: fixed in HOST5). Phone check: **passed** (the user, 2026-12-06, mobile data) |
 
@@ -135,7 +134,7 @@ All other assignment worktrees are removed and their branches kept. Empty leftov
 
 - From A6A4 QA (Quentin): a non-string reset token returns 500 instead of 400. This predates A6A4.
 
-- From HOST7 (user, 2026-12-06): the login page shows no message on 429 (too many attempts). It should say "Too many attempts, try again in 15 minutes". Small, for Sofia (frontend). **In QF1**: the root cause is on the server (limiters send `error`; the site reads `message`).
+- From HOST7 (user, 2026-12-06): the login page shows no message on 429 (too many attempts). It should say "Too many attempts, try again in 15 minutes". Small, for Sofia (frontend). **Fixed in QF1** (0b41ffa): the root cause is on the server (limiters send `error`; the site reads `message`).
 
 - From HOST7: the live admin password (staging-admin) was shown in a user screenshot. Rotate it before real customers, together with the TiDB password. **Done in SWA-2.**
 
@@ -143,7 +142,7 @@ All other assignment worktrees are removed and their branches kept. Empty leftov
 
 - From HOST7 (Miles): the local tunnel site is stopped. The daily Windows task SWA-Staging-Backup still backs up swa_staging, which no longer changes. Live data is on TiDB `swa_live` and has no backup of its own yet. Repoint the task at TiDB, or remove it. **Done in SWA-2** (SWA2-BT).
 
-- From UI1 QA (Quentin): the UI allows "Mark as done" only from the booking start time. The server still allows it from the start of the service day (`DATE(scheduled_start) <= CURDATE()`), so a direct API call can mark it done earlier. Backend item for Victor once the user confirms Q-E. **In QF1** (Q-E is approved in DEC-008). Also UI1 item A2: the admin pending-users list needs role and phone from `findPendingUsers` (backend).
+- From UI1 QA (Quentin): the UI allows "Mark as done" only from the booking start time. The server still allows it from the start of the service day (`DATE(scheduled_start) <= CURDATE()`), so a direct API call can mark it done earlier. Backend item for Victor once the user confirms Q-E. **Fixed in QF1** (0b41ffa). Also UI1 item A2: the admin pending-users list needs role and phone from `findPendingUsers` (backend).
 
 - From A6A4 (Derek): after a successful reset, the user's other unused reset tokens stay valid until they expire. Invalidate them in the same transaction. Candidate for Phase B.
 - From A1A5 (Derek): an admin demoted with SQL needs both `role` and `approval_status` set. Add this to the runbook (C7) and to Stream 9.
