@@ -5,8 +5,10 @@ import {
   fetchDepositsToVerify,
   fetchHolds,
   fetchPayoutsDue,
+  fetchPenaltiesOwed,
   fetchProofObjectUrl,
   fetchRefundsDue,
+  recordPenaltyPaid,
   rejectDeposit,
   resolveHold,
   sendPayout,
@@ -180,9 +182,51 @@ const ResolveDialog = ({ hold, onClose, onResolved }) => {
   );
 };
 
+// A2: the provider paid (part of) their penalty outside the app. Defaults to the full balance.
+const PenaltyPaidDialog = ({ penalty, onClose, onRecorded }) => {
+  const [amount, setAmount] = useState(penalty.penaltyBalance.toFixed(2));
+  const [reference, setReference] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const result = await recordPenaltyPaid(penalty.providerId, { amount, reference: reference.trim() || undefined });
+      onRecorded(result);
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <PaymentDialog title={`Record penalty paid · ${penalty.providerName}`} onClose={onClose} busy={busy}>
+      <form onSubmit={handleSubmit}>
+        <p className="pay-dialog-text">
+          Owed: <strong>{formatPeso(penalty.penaltyBalance)}</strong>. Record only money you have received.
+        </p>
+        <label className="pay-label" htmlFor="ap-penalty-amount">Amount received (₱)</label>
+        <input id="ap-penalty-amount" className="pay-input" type="number" min="0.01" max={penalty.penaltyBalance}
+          step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required disabled={busy} autoFocus />
+        <label className="pay-label" htmlFor="ap-penalty-ref">GCash reference number (optional)</label>
+        <input id="ap-penalty-ref" className="pay-input" value={reference} maxLength={64}
+          onChange={(e) => setReference(e.target.value)} disabled={busy} />
+        {error && <p className="pay-error" role="alert">{error}</p>}
+        <div className="pay-dialog-actions">
+          <button type="button" className="pay-btn pay-btn-secondary" onClick={onClose} disabled={busy}>Back</button>
+          <button type="submit" className="pay-btn pay-btn-primary" disabled={busy}>{busy ? "Saving…" : "Record paid"}</button>
+        </div>
+      </form>
+    </PaymentDialog>
+  );
+};
+
 // onLoaded lets the admin page keep its Payments counts in step after each action.
 const AdminPaymentsTab = ({ onLoaded }) => {
-  const [data, setData] = useState({ deposits: [], payouts: [], refunds: [], holds: [] });
+  const [data, setData] = useState({ deposits: [], payouts: [], refunds: [], holds: [], penalties: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -191,9 +235,9 @@ const AdminPaymentsTab = ({ onLoaded }) => {
 
   const load = useCallback(() => {
     setLoading(true);
-    Promise.all([fetchDepositsToVerify(), fetchPayoutsDue(), fetchRefundsDue(), fetchHolds()])
-      .then(([deposits, payouts, refunds, holds]) => {
-        setData({ deposits, payouts, refunds, holds });
+    Promise.all([fetchDepositsToVerify(), fetchPayoutsDue(), fetchRefundsDue(), fetchHolds(), fetchPenaltiesOwed()])
+      .then(([deposits, payouts, refunds, holds, penalties]) => {
+        setData({ deposits, payouts, refunds, holds, penalties });
         onLoaded?.({ deposits, payouts, refunds, holds });
       })
       .catch((e) => setError(e.message))
@@ -358,7 +402,47 @@ const AdminPaymentsTab = ({ onLoaded }) => {
         </tbody>
       </Section>
 
+      <Section
+        title="Penalties owed"
+        note="Late-cancellation penalties. They come out of the provider's next payout automatically. Record a payment here only if the provider paid you directly. They can't accept bookings until the balance is zero."
+        loading={loading}
+        rows={data.penalties}
+        empty="No provider owes a penalty."
+      >
+        <thead>
+          <tr><th>Provider</th><th>Owed</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          {data.penalties.map((p) => (
+            <tr key={p.providerId}>
+              <td data-label="Provider">
+                <span className="ap-cell-strong">{p.providerName}</span>
+                <span className="ap-cell-sub">{p.providerEmail}</span>
+              </td>
+              <td data-label="Owed" className="ap-cell-strong">{formatPeso(p.penaltyBalance)}</td>
+              <td data-label="Action" className="ap-cell-actions">
+                {p.bookingId ? (
+                  <button className="ap-btn ap-btn--primary" onClick={() => setDialog({ type: "penalty", row: p })}>Record penalty paid</button>
+                ) : (
+                  <span className="ap-cell-sub">No booking linked to this penalty. Report it to the team.</span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </Section>
+
       {dialog?.type === "proof" && <ProofDialog paymentId={dialog.paymentId} onClose={() => setDialog(null)} />}
+
+      {dialog?.type === "penalty" && (
+        <PenaltyPaidDialog
+          penalty={dialog.row}
+          onClose={() => setDialog(null)}
+          onRecorded={(r) => done(r.remaining > 0
+            ? `Recorded ${formatPeso(r.amount)} from ${dialog.row.providerName}. ${formatPeso(r.remaining)} is still owed.`
+            : `Recorded ${formatPeso(r.amount)} from ${dialog.row.providerName}. Their penalty is cleared.`)}
+        />
+      )}
 
       {dialog?.type === "reject" && (
         <TextPromptDialog

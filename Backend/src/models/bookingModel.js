@@ -376,9 +376,10 @@ export const cancelBooking = async (bookingId, userId) =>
     const row = await loadBooking(conn, bookingId, { lock: true });
     const plan = planCancellation(row, partyOf(row, userId));
     const money = plan.paid ? [plan.refundDue, plan.payoutDue, plan.platformEarned] : [null, null, null];
+    // penalty_amount records the penalty on this booking (A2); the balance below is what's owed.
     await transition(conn, bookingId, row.status,
-      "status = 'cancelled', cancelled_at = NOW(), cancelled_by = ?, refund_due = ?, payout_due = ?, platform_earned = ?",
-      [plan.by, ...money], "AND on_hold = FALSE");
+      "status = 'cancelled', cancelled_at = NOW(), cancelled_by = ?, refund_due = ?, payout_due = ?, platform_earned = ?, penalty_amount = ?",
+      [plan.by, ...money, plan.penalty > 0 ? plan.penalty : null], "AND on_hold = FALSE");
     if (plan.penalty > 0) {
       await conn.execute(
         `UPDATE provider_profile SET penalty_balance = penalty_balance + ? WHERE provider_id = ?`,

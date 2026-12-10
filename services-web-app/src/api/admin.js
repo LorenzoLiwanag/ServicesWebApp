@@ -182,6 +182,12 @@ export const fetchHolds = async () =>
 export const resolveHold = (bookingId, body) =>
   adminRequest(`/bookings/${bookingId}/resolve`, { method: "POST", body, fallback: "Failed to resolve" });
 
+export const fetchPenaltiesOwed = async () =>
+  (await adminRequest("/payments/penalties", { fallback: "Failed to load penalties" })).penalties;
+
+export const recordPenaltyPaid = (providerId, body) =>
+  adminRequest(`/providers/${providerId}/penalty-paid`, { method: "POST", body, fallback: "Failed to record the penalty payment" });
+
 // Proofs need the auth header, so they can't be a plain <img src>. Caller revokes the URL.
 export const fetchProofObjectUrl = async (paymentId) => {
   const res = await fetch(`${BASE_URL.replace(/\/admin$/, "")}/payments/${paymentId}/proof`, {
