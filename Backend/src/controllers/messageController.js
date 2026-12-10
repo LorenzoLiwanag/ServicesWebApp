@@ -1,4 +1,5 @@
-import db from "../config/Database.js";
+import { findServiceForConversation } from "../models/serviceModel.js";
+import { findUserFullName } from "../models/userModel.js";
 import {
   findOrCreateConversation,
   insertMessage,
@@ -23,12 +24,7 @@ export const startConversation = async (req, res) => {
       return res.status(400).json({ message: "provider_service_id and message are required" });
     }
 
-    const [serviceRows] = await db.execute(
-      `SELECT id, provider_id, title, approval_status, is_visible, is_deleted
-       FROM provider_service WHERE id = ?`,
-      [Number(provider_service_id)]
-    );
-    const service = serviceRows[0];
+    const service = await findServiceForConversation(Number(provider_service_id));
 
     if (!service) return res.status(404).json({ message: "Service not found" });
     if (service.is_deleted) return res.status(400).json({ message: "Service is no longer available" });
@@ -48,11 +44,7 @@ export const startConversation = async (req, res) => {
 
     await insertMessage(conversationId, senderId, message.trim());
 
-    const [senderRows] = await db.execute(
-      `SELECT CONCAT(first_name, ' ', last_name) AS name FROM users WHERE id = ?`,
-      [senderId]
-    );
-    const senderName = senderRows[0]?.name ?? "Someone";
+    const senderName = (await findUserFullName(senderId)) ?? "Someone";
 
     await createNotification({
       userId: service.provider_id,
@@ -128,11 +120,7 @@ export const sendReply = async (req, res) => {
 
     const isProviderReplying = req.userId === conversation.providerId;
 
-    const [senderRows] = await db.execute(
-      `SELECT CONCAT(first_name, ' ', last_name) AS name FROM users WHERE id = ?`,
-      [req.userId]
-    );
-    const senderName = senderRows[0]?.name ?? "Someone";
+    const senderName = (await findUserFullName(req.userId)) ?? "Someone";
 
     await createNotification({
       userId: receiverId,

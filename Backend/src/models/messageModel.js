@@ -112,3 +112,42 @@ export const touchConversation = async (conversationId) => {
     [conversationId]
   );
 };
+
+// Admin message log.
+export const countMessages = async () => {
+  const [[{ total }]] = await db.execute(`SELECT COUNT(*) AS total FROM message`);
+  return total;
+};
+
+// One page of the admin message log, newest first.
+// NOTE: LIMIT/OFFSET are inlined (not bound) because mysql2's db.execute (prepared statements) rejects
+// placeholders in LIMIT/OFFSET on many MySQL versions, which previously caused a 500. Inlining is safe only
+// for integers, so this function checks them itself rather than trusting its caller.
+export const getMessageLogPage = async (limit, offset) => {
+  if (!Number.isInteger(limit) || !Number.isInteger(offset) || limit < 1 || offset < 0) {
+    throw new Error("getMessageLogPage: limit and offset must be non-negative integers");
+  }
+  const [rows] = await db.execute(`
+    SELECT
+      m.id                                                                        AS messageId,
+      c.id                                                                        AS conversationId,
+      m.sender_id                                                                 AS senderId,
+      CONCAT(sender.first_name, ' ', sender.last_name)                           AS senderName,
+      sender.email                                                                AS senderEmail,
+      IF(m.sender_id = c.client_id, c.provider_id, c.client_id)                 AS receiverId,
+      CONCAT(receiver.first_name, ' ', receiver.last_name)                       AS receiverName,
+      receiver.email                                                              AS receiverEmail,
+      c.provider_service_id                                                       AS providerServiceId,
+      ps.title                                                                    AS serviceTitle,
+      m.body                                                                      AS messageBody,
+      m.created_at                                                                AS sentAt
+    FROM message m
+    JOIN conversation c ON c.id = m.conversation_id
+    JOIN users sender ON sender.id = m.sender_id
+    JOIN users receiver ON receiver.id = IF(m.sender_id = c.client_id, c.provider_id, c.client_id)
+    LEFT JOIN provider_service ps ON ps.id = c.provider_service_id
+    ORDER BY m.created_at DESC
+    LIMIT ${limit} OFFSET ${offset}
+  `);
+  return rows;
+};
